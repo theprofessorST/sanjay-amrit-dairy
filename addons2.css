@@ -1,0 +1,137 @@
+/* Second Row Quick Hub (4 Compact Buttons) */
+.mk-quick-hub2 {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: -3px 0 10px;
+}
+.mk-hub2-btn {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 4px;
+  font-size: 11px; font-weight: 700; color: #1e293b; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.03); white-space: nowrap; position: relative;
+}
+.mk-hub2-btn:active { background: #eef5ff; transform: scale(0.97); }
+.mk-badge-dot {
+  position: absolute; top: -5px; right: -4px; min-width: 17px; height: 17px;
+  padding: 0 4px; border-radius: 999px; background: #e53935; color: #fff;
+  font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 5px rgba(229,57,53,0.4);
+}
+
+/* Home Banners (Pending Requests + Low Advance Balance) */
+.mk-alert-banner {
+  border-radius: 13px; padding: 9px 11px; margin-bottom: 9px; font-size: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.mk-alert-banner.req { background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e40af; }
+.mk-alert-banner.low { background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e; }
+.mk-low-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.mk-low-chip {
+  background: #fff; border: 1px solid #f59e0b; color: #92400e; border-radius: 999px;
+  padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+
+/* Customer Row Inline Badges */
+.mk-can-badge {
+  display: inline-block; background: #e0f2fe; color: #0369a1;
+  font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+}
+.mk-adv-pill {
+  display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; margin-left: 4px;
+}
+.mk-adv-pill.low { background: #fef3c7; color: #b45309; }
+.mk-adv-pill.ok { background: #dcfce7; color: #166534; }
+
+/* Customer Detail Extra Strip (Containers + Prepaid Days) */
+.mk-det-extra {
+  display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px;
+}
+.mk-can-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: #fff; border: 1px solid #bae6fd; border-radius: 13px; padding: 8px 12px;
+  font-size: 12.5px; font-weight: 700; color: #0369a1;
+}
+.mk-can-btn {
+  border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.mk-can-btn.minus { background: #dcfce7; color: #166534; }
+.mk-can-btn.plus { background: #e0f2fe; color: #0369a1; }
+.mk-adv-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: #fffbeb; border: 1px solid #fcd34d; border-radius: 13px; padding: 8px 12px;
+  font-size: 12px; font-weight: 700; color: #92400e;
+}
+.mk-adv-bar.healthy { background: #f0fdf4; border-color: #86efac; color: #166534; }
+
+/* Requests Cards */
+.mk-req-card {
+  padding: 12px 13px; border-bottom: 1px solid #e9eef5; background: #fff;
+}
+.mk-req-type {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+}
+.mk-req-type.absent { background: #fee2e2; color: #b91c1c; }
+.mk-req-type.extra { background: #dbeafe; color: #1d4ed8; }
+.mk-req-type.order { background: #fef3c7; color: #b45309; }
+.mk-req-status { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+.mk-req-status.pending { background: #fef3c7; color: #92400e; }
+.mk-req-status.accepted { background: #dcfce7; color: #166534; }
+.mk-req-status.rejected { background: #fee2e2; color: #991b1b; }
+.mk-inline-rate {
+  width: 72px; padding: 5px 7px; border: 1.5px solid #cbd5e1; border-radius: 8px;
+  font-size: 12.5px; font-weight: 700; text-align: center; background: #f8fafc;
+}
+
+/* Portal Request Widget */
+.mk-portal-req {
+  background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.04); border: 1px solid #bfdbfe;
+}
+.mk-pr-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 9px 0 10px; }
+.mk-pr-btn {
+  border: 1.5px solid #e2e8f0; background: #f8fafc; border-radius: 11px; padding: 8px 4px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: center; color: #334155;
+}
+.mk-pr-btn.active { background: #eef5ff; border-color: #1266e3; color: #1266e3; }
+
+/* Stock Reconciliation Grid */
+.mk-recon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 9px; }
+.mk-recon-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 10px; }
+.mk-recon-box span { font-size: 11px; color: #64748b; display: block; font-weight: 600; }
+.mk-recon-box strong { font-size: 16.5px; font-weight: 800; }
+.mk-recon-bal {
+  background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 9px 12px;
+  display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 800; color: #166534;
+}
+.mk-recon-bal.neg { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.mk-prod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.mk-prod-card {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 13px; padding: 10px;
+  font-size: 12px;
+}
+
+/* Cash Drawer Summary */
+.mk-cash-line {
+  display: flex; justify-content: space-between; padding: 6px 0;
+  border-bottom: 1px dashed #e2e8f0; font-size: 13px;
+}
+.mk-cash-line:last-child { border-bottom: none; }
+.mk-diff-pill {
+  text-align: center; padding: 8px; border-radius: 11px; font-size: 13.5px; font-weight: 800; margin: 8px 0;
+}
+.mk-diff-pill.ok { background: #dcfce7; color: #166534; }
+.mk-diff-pill.short { background: #fee2e2; color: #b91c1c; }
+.mk-diff-pill.extra { background: #dbeafe; color: #1d4ed8; }
+
+/* Trash & Audit */
+.mk-trash-row, .mk-audit-row {
+  padding: 11px 13px; border-bottom: 1px solid #e9eef5; background: #fff; font-size: 12.5px;
+}
+.mk-audit-diff {
+  margin-top: 4px; background: #f8fafc; border-radius: 8px; padding: 5px 8px;
+  font-size: 11.5px; color: #334155; word-break: break-word;
+}
+.mk-actor-chip {
+  font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+  background: #eef5ff; color: #1266e3; margin-right: 4px;
+}
+.mk-actor-chip.del { background: #fef3c7; color: #92400e; }
+.mk-actor-chip.cust { background: #f3e8ff; color: #6d28d9; }
