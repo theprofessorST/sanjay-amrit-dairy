@@ -1,0 +1,146 @@
+/* Home Quick Hub Rows 3 & 4 */
+.mk-quick-hub3 {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: -4px 0 9px;
+}
+.mk-hub3-btn {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 3px;
+  font-size: 10.8px; font-weight: 700; color: #1e293b; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.03); white-space: nowrap; position: relative;
+}
+.mk-hub3-btn:active { background: #eef5ff; transform: scale(0.97); }
+.mk-hub3-btn.voice { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.mk-hub3-btn.walkin { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+/* Alert Banners for Events / Backup / Low Bags */
+.mk-alert-banner.event { background: #fdf2f8; border: 1.5px solid #f9a8d4; color: #9d174d; }
+.mk-alert-banner.backup { background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #334155; }
+
+/* Voice Entry Bar */
+.mk-voice-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: linear-gradient(90deg, #fef2f2, #fff7ed); border: 1.5px solid #fecaca;
+  border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+}
+.mk-mic-btn {
+  border: none; border-radius: 999px; background: #dc2626; color: #fff;
+  padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.mk-mic-btn.listening { background: #16a34a; animation: mkPulse 1s infinite; }
+@keyframes mkPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+/* Buy Milk Fat / CLR / SNF Auto-Rate Panel */
+.mk-fatsnf-box {
+  background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px;
+  padding: 9px 10px; margin-bottom: 10px;
+}
+.mk-fatsnf-title { font-size: 11.5px; font-weight: 800; color: #1e40af; margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+/* Credit Limit Guard */
+.mk-credit-warn {
+  border-radius: 11px; padding: 8px 11px; font-size: 12px; font-weight: 700; margin-bottom: 10px;
+}
+.mk-credit-warn.warn { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+.mk-credit-warn.over { background: #fee2e2; border: 1px solid #ef4444; color: #b91c1c; }
+.mk-cred-chip {
+  display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px;
+  border-radius: 999px; margin-left: 4px;
+}
+.mk-cred-chip.warn { background: #fef3c7; color: #92400e; }
+.mk-cred-chip.over { background: #fee2e2; color: #b91c1c; }
+.mk-cred-bar {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 13px; padding: 8px 11px; font-size: 12px;
+}
+.mk-cred-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+.mk-cred-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+
+/* Billing Cycle & Group Pills */
+.mk-cycle-pill {
+  display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+  border-radius: 6px; background: #f1f5f9; color: #475569; margin-left: 4px;
+}
+.mk-group-card {
+  background: #fff; border: 1.5px solid #c7d2fe; border-radius: 15px;
+  padding: 12px 13px; margin: 9px; box-shadow: 0 2px 8px rgba(79,70,229,0.06);
+}
+.mk-grp-mem { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+
+/* Walk-in Quick Chips */
+.mk-walkin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.mk-wq-btn {
+  border: 1.5px solid #bbf7d0; background: #f0fdf4; color: #166534; border-radius: 11px;
+  padding: 9px 4px; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.mk-wq-btn:active { background: #dcfce7; transform: scale(0.96); }
+
+/* QR Scanner */
+.mk-scan-wrap {
+  position: relative; width: 100%; max-width: 340px; height: 260px; margin: 0 auto 10px;
+  background: #0f172a; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.mk-scan-wrap video { width: 100%; height: 100%; object-fit: cover; }
+.mk-scan-frame {
+  position: absolute; width: 170px; height: 170px; border: 3px solid #22c55e;
+  border-radius: 16px; box-shadow: 0 0 0 999px rgba(0,0,0,0.38); pointer-events: none;
+}
+
+/* Portal Customer QR Card */
+.mk-cust-qr-card {
+  background: #fff; border-radius: 18px; padding: 14px; text-align: center;
+  border: 1.5px dashed #1266e3; margin-bottom: 12px;
+}
+.mk-cust-qr-card img, .mk-cust-qr-card canvas { margin: 8px auto !important; }
+
+/* Suppliers & Godown Bags */
+.mk-bag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.mk-bag-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 8px 6px; text-align: center; font-size: 11.5px; }
+.mk-bag-box.low { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.mk-bag-box strong { display: block; font-size: 17px; margin-top: 2px; }
+
+/* Event Orders */
+.mk-ev-card {
+  padding: 12px 13px; border-bottom: 1px solid #e9eef5; background: #fff;
+}
+.mk-ev-card.soon { background: #fffbeb; border-left: 4px solid #f59e0b; }
+.mk-ev-status { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+.mk-ev-status.booked { background: #dbeafe; color: #1d4ed8; }
+.mk-ev-status.delivered { background: #dcfce7; color: #166534; }
+.mk-ev-status.cancelled { background: #fee2e2; color: #991b1b; }
+
+/* Cattle Profit & Drop Alert */
+.mk-cat-drop { background: #fee2e2; color: #b91c1c; padding: 5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; margin-top: 5px; }
+.mk-cat-pnl { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 6px 9px; font-size: 11.5px; margin-top: 6px; display: flex; justify-content: space-between; }
+
+/* Insights MoM */
+.mk-mom-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+.mk-mom-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 10px; }
+.mk-mom-box span { font-size: 11px; color: #64748b; display: block; }
+.mk-mom-box strong { font-size: 16.5px; font-weight: 800; }
+.mk-growth-pill { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-top: 2px; }
+.mk-growth-pill.up { background: #dcfce7; color: #166534; }
+.mk-growth-pill.dn { background: #fee2e2; color: #b91c1c; }
+
+/* Printable A4 Counter Poster */
+.mk-poster-a4 {
+  background: #fff; color: #0f172a; border: 6px solid #1266e3; border-radius: 18px;
+  padding: 22px 16px; text-align: center; max-width: 420px; margin: 0 auto;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+.mk-poster-logo { width: 110px; height: 110px; object-fit: contain; margin: 0 auto 6px; display: block; }
+.mk-poster-biz { font-size: 26px; font-weight: 800; color: #0c3891; line-height: 1.15; }
+.mk-poster-tag { font-size: 14px; font-weight: 800; color: #b45309; background: #fef3c7; display: inline-block; padding: 3px 14px; border-radius: 999px; margin: 6px 0 12px; }
+.mk-poster-qrs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.mk-poster-qbox { border: 2px solid #bfdbfe; border-radius: 14px; padding: 10px 6px; background: #f8fafc; }
+.mk-poster-qbox img, .mk-poster-qbox canvas { margin: 6px auto !important; width: 125px !important; height: 125px !important; }
+.mk-poster-qtitle { font-size: 12px; font-weight: 800; color: #1266e3; }
+.mk-poster-foot { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #cbd5e1; font-size: 12.5px; font-weight: 700; color: #1e293b; }
+
+@media print {
+  body.printing-poster * { visibility: hidden !important; }
+  body.printing-poster #posterRenderArea, body.printing-poster #posterRenderArea * { visibility: visible !important; }
+  body.printing-poster #posterRenderArea {
+    position: fixed !important; left: 50% !important; top: 10mm !important;
+    transform: translateX(-50%) !important; width: 185mm !important; max-width: 185mm !important;
+    border-width: 8px !important; box-shadow: none !important;
+  }
+}
