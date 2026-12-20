@@ -1,450 +1,402 @@
-/**
- * संजय अमृत डेयरी — Milk Khata Pro Backend (v5.0)
- * All existing sheets safe + Suppliers, SupplierTx, EventOrders, Fat/CLR/SNF,
- * Credit Limit, Billing Cycle, Group Name, Daily Feed Cost, Full Backup & Year Archive
- */
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1266e3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="अमृत डेयरी" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>संजय अमृत डेयरी — Milk Khata</title>
 
-const SHEETS = {
-  CUSTOMERS: 'Customers',
-  ENTRIES: 'Entries',
-  PAYMENTS: 'Payments',
-  EXPENSES: 'Expenses',
-  CATTLE: 'Cattle',
-  MILKING: 'Milking',
-  REQUESTS: 'Requests',
-  STOCKLOG: 'StockLog',
-  CASHCLOSE: 'CashClose',
-  SUPPLIERS: 'Suppliers',
-  SUPPLIERTX: 'SupplierTx',
-  EVENTORDERS: 'EventOrders',
-  TRASH: 'Trash',
-  AUDITLOG: 'AuditLog',
-  SETTINGS: 'Settings'
-};
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="addons.css?v=2" />
+  <link rel="stylesheet" href="addons2.css?v=2" />
+  <link rel="stylesheet" href="addons3.css?v=1" />
 
-const SCHEMAS = {
-  [SHEETS.CUSTOMERS]: ['id', 'name', 'phone', 'type', 'milkType', 'rateCow', 'rateBuffalo', 'rateOther', 'morningQty', 'eveningQty', 'status', 'openingBal', 'address', 'deliveryType', 'routeOrder', 'containerBal', 'creditLimit', 'billingCycle', 'groupName', 'createdAt'],
-  [SHEETS.ENTRIES]: ['id', 'customerId', 'date', 'time', 'shift', 'mode', 'category', 'milkType', 'qty', 'rate', 'total', 'remarks', 'isAuto', 'fat', 'clr', 'snf', 'createdAt'],
-  [SHEETS.PAYMENTS]: ['id', 'customerId', 'date', 'month', 'amount', 'mode', 'note', 'createdAt'],
-  [SHEETS.EXPENSES]: ['id', 'date', 'category', 'title', 'amount', 'mode', 'note', 'createdAt'],
-  [SHEETS.CATTLE]: ['id', 'name', 'tag', 'type', 'breed', 'status', 'aiDate', 'dueDate', 'lastVaccine', 'dailyFeedCost', 'notes', 'createdAt'],
-  [SHEETS.MILKING]: ['id', 'cattleId', 'date', 'shift', 'qty', 'fat', 'notes', 'createdAt'],
-  [SHEETS.REQUESTS]: ['id', 'customerId', 'customerName', 'phone', 'type', 'date', 'shift', 'item', 'qty', 'note', 'status', 'createdAt'],
-  [SHEETS.STOCKLOG]: ['id', 'date', 'shift', 'type', 'milkUsedL', 'product', 'productQtyKg', 'notes', 'createdAt'],
-  [SHEETS.CASHCLOSE]: ['id', 'date', 'openingCash', 'countedCash', 'expectedCash', 'diff', 'notes', 'createdAt'],
-  [SHEETS.SUPPLIERS]: ['id', 'name', 'phone', 'notes', 'createdAt'],
-  [SHEETS.SUPPLIERTX]: ['id', 'supplierId', 'date', 'txType', 'item', 'bags', 'ratePerBag', 'amount', 'mode', 'note', 'createdAt'],
-  [SHEETS.EVENTORDERS]: ['id', 'customerName', 'phone', 'item', 'qty', 'rate', 'total', 'advance', 'pickupDate', 'pickupTime', 'status', 'notes', 'createdAt'],
-  [SHEETS.TRASH]: ['id', 'entityType', 'originalId', 'label', 'payload', 'deletedAt', 'deletedBy', 'expiresAt'],
-  [SHEETS.AUDITLOG]: ['id', 'timestamp', 'actor', 'action', 'entityType', 'entityId', 'summary', 'oldVal', 'newVal'],
-  [SHEETS.SETTINGS]: ['key', 'value']
-};
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
 
-function ensureHeaders(sh, required) {
-  if (sh.getLastRow() === 0) {
-    sh.appendRow(required);
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, required.length).setFontWeight('bold').setBackground('#1266e3').setFontColor('#ffffff');
-    return;
-  }
-  const existing = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  required.forEach(col => {
-    if (existing.indexOf(col) === -1) {
-      const nextCol = sh.getLastColumn() + 1;
-      sh.getRange(1, nextCol).setValue(col).setFontWeight('bold').setBackground('#1266e3').setFontColor('#ffffff');
-      existing.push(col);
-    }
-  });
-}
+  <!-- BLUE HEADER -->
+  <header class="mk-header">
+    <div class="mk-topbar" id="homeTopBar">
+      <div class="mk-top-group">
+        <button class="mk-icon-action" onclick="openDrawer()" id="menuBtn">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <button class="mk-icon-action" onclick="openPassbookPortalLinkModal()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Passbook</span>
+        </button>
+      </div>
+      <div class="mk-brand-center">
+        <img id="headerLogo" src="logo.png" alt="Logo" onerror="this.src=FALLBACK_LOGO" />
+        <span id="hdrBizName">संजय अमृत डेयरी</span>
+      </div>
+      <div class="mk-top-group">
+        <button class="mk-icon-action" onclick="manualSync()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+          <span id="syncText">Backup</span>
+        </button>
+        <button class="mk-icon-action" onclick="toggleLang()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+          <span id="langBtn">EN</span>
+        </button>
+      </div>
+    </div>
 
-function setupSheets() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  Object.keys(SCHEMAS).forEach(name => {
-    let sh = ss.getSheetByName(name);
-    if (!sh) sh = ss.insertSheet(name);
-    ensureHeaders(sh, SCHEMAS[name]);
-  });
+    <!-- CUSTOMER DETAIL HEADER -->
+    <div class="mk-det-topbar" id="custTopBar" style="display:none">
+      <div class="row-flex">
+        <button class="mk-icon-action" onclick="switchView('home')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="mk-avatar sm-av" id="detAvatar">B</div>
+        <div class="min-w0">
+          <div id="detName" class="det-title">Customer</div>
+          <div class="mk-rate-chip" id="detRateChip" onclick="openCustomerModal(selectedCustomerId)">Cow ₹50 ✎</div>
+        </div>
+      </div>
+      <div class="mk-top-group">
+        <button class="mk-icon-action" onclick="openSlipModal(selectedCustomerId)">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        </button>
+        <a id="detCallLink" href="#" class="mk-icon-action no-dec">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+        </a>
+        <button class="mk-icon-action owner-only" onclick="openCustomerModal(selectedCustomerId)">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-  const setSh = ss.getSheetByName(SHEETS.SETTINGS);
-  const existingKeys = getSheetData(ss, SHEETS.SETTINGS).map(r => String(r.key));
-  const defaults = [
-    ['businessName', 'संजय अमृत डेयरी'],
-    ['tagline', 'शुद्धता हमारी पहचान'],
-    ['phone', '9140606330'],
-    ['address', ''],
-    ['upiId', '9140606330@ybl'],
-    ['receiverName', 'Sanjay Singh Kushwaha'],
-    ['ownerPin', '0000'],
-    ['deliveryPin', '1234'],
-    ['pinLockEnabled', 'true'],
-    ['fulfillmentMode', 'counter'],
-    ['fatRateCow', '8'],
-    ['fatRateBuf', '9'],
-    ['snfBonusBase', '8.5'],
-    ['snfRatePerPoint', '2'],
-    ['lastBackupDate', ''],
-    ['logoUrl', 'logo.png']
-  ];
-  defaults.forEach(([k, v]) => {
-    if (existingKeys.indexOf(k) === -1) setSh.appendRow([k, v]);
-  });
-  return ss;
-}
+  <!-- SIDE DRAWER -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <img id="drawerLogo" src="logo.png" class="drw-logo" onerror="this.src=FALLBACK_LOGO" />
+        <div class="drw-title" id="drwBizName">संजय अमृत डेयरी</div>
+        <div class="drw-sub" id="drwTagline">शुद्धता हमारी पहचान</div>
+        <div class="drw-badge" id="drwModeLabel">Owner Mode</div>
+      </div>
+      <button class="drawer-item" onclick="switchView('home');closeDrawer()">🏠 Home (खाता)</button>
+      <button class="drawer-item" onclick="openPassbookPortalLinkModal();closeDrawer()">📖 ग्राहक पासबुक (Mobile Login)</button>
+      <button class="drawer-item owner-only" onclick="switchView('reports');closeDrawer()">📊 Reports & P&L</button>
+      <button class="drawer-item owner-only" onclick="switchView('expenses');closeDrawer()">📒 Dairy Expenses</button>
+      <button class="drawer-item" onclick="openSNFModal();closeDrawer()">🧮 Calculator (SNF / Fat)</button>
+      <button class="drawer-item owner-only" onclick="exportAllCSV();closeDrawer()">📥 Excel / CSV Export</button>
+      <button class="drawer-item" onclick="openRoleModal();closeDrawer()">🔐 Owner / Delivery Mode</button>
+      <button class="drawer-item owner-only" onclick="switchView('settings');closeDrawer()">⚙️ Settings & Cloud Sync</button>
+    </div>
+  </div>
 
-function getSheetData(ss, sheetName) {
-  const sh = ss.getSheetByName(sheetName);
-  if (!sh || sh.getLastRow() <= 1) return [];
-  const data = sh.getDataRange().getValues();
-  const headers = data[0];
-  const rows = [];
-  for (let i = 1; i < data.length; i++) {
-    if (!data[i][0] && data[i][0] !== 0) continue;
-    const obj = {};
-    headers.forEach((h, idx) => {
-      let val = data[i][idx];
-      if (val instanceof Date) val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      obj[h] = val;
-    });
-    rows.push(obj);
-  }
-  return rows;
-}
+  <!-- MAIN SHEET -->
+  <main class="mk-sheet">
 
-function getSettingsObj(ss) {
-  const obj = {};
-  getSheetData(ss, SHEETS.SETTINGS).forEach(r => { obj[r.key] = r.value; });
-  return obj;
-}
+    <!-- VIEW 1: HOME (DATE & DAY WISE + MONTHLY) -->
+    <section id="view-home" class="view active">
+      <div class="mk-summary-card">
+        <div class="mk-month-row">
+          <div class="mk-month-nav">
+            <button class="mk-arrow" onclick="stepPeriod(-1)">‹</button>
+            <label class="mk-date-trigger">
+              <span class="mk-month-text" id="periodLabel">रवि, 20 दिसं 2026</span>
+              <input type="date" id="periodPicker" class="hidden-date" onchange="jumpToDate(this.value)" />
+            </label>
+            <button class="mk-arrow" onclick="stepPeriod(1)">›</button>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center">
+            <button class="mk-today-btn" id="jumpTodayBtn" onclick="jumpToToday()" style="display:none">आज</button>
+            <select id="periodModeSelect" class="mk-period-pill" onchange="setPeriodMode(this.value)">
+              <option value="daily">Daily ▾</option>
+              <option value="monthly">Monthly ▾</option>
+            </select>
+          </div>
+        </div>
 
-function cleanPhone10(p) {
-  return String(p || '').replace(/\D/g, '').slice(-10);
-}
+        <div class="mk-metrics-3">
+          <div><div class="mk-metric-lbl" id="sumMilkLbl">आज का दूध</div><div class="mk-metric-val c-dark" id="sumMilk">0.00 L</div></div>
+          <div><div class="mk-metric-lbl" id="sumAmtLbl">आज का बिल</div><div class="mk-metric-val c-blue" id="sumAmount">₹0</div></div>
+          <div><div class="mk-metric-lbl">Due</div><div class="mk-metric-val c-red" id="sumDue">₹0</div></div>
+        </div>
 
-function upsertRow(ss, sheetName, idField, record) {
-  const sh = ss.getSheetByName(sheetName);
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const data = sh.getDataRange().getValues();
-  const idIdx = headers.indexOf(idField);
-  const rowValues = headers.map(h => record[h] !== undefined ? record[h] : '');
+        <div class="mk-summary-foot">
+          <div>
+            <div class="mk-metric-lbl" style="font-size:11.5px">Paid / Rec.</div>
+            <div class="paid-big" id="sumPaid">₹0</div>
+          </div>
+          <div class="mk-outstanding-pill">Total Outstanding: <strong id="sumOutstanding">₹0</strong></div>
+        </div>
+      </div>
 
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][idIdx]) === String(record[idField])) {
-      sh.getRange(i + 1, 1, 1, headers.length).setValues([rowValues]);
-      return 'updated';
-    }
-  }
-  sh.appendRow(rowValues);
-  return 'inserted';
-}
+      <!-- Search | Sort | Users -->
+      <div class="mk-search-bar">
+        <div class="mk-search-input-wrap">
+          <svg width="16" height="16" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="homeSearch" placeholder="Search..." oninput="renderHome()" />
+        </div>
+        <div class="mk-vdiv"></div>
+        <select id="homeSort" class="mk-sort-select" onchange="renderHome()">
+          <option value="latest">Latest</option>
+          <option value="due">High Due</option>
+          <option value="name">A - Z</option>
+        </select>
+        <div class="mk-vdiv"></div>
+        <div class="mk-users-count" id="userCountBadge">0 Users</div>
+      </div>
 
-function deleteRowById(ss, sheetName, id) {
-  const sh = ss.getSheetByName(sheetName);
-  const data = sh.getDataRange().getValues();
-  for (let i = data.length - 1; i >= 1; i--) {
-    if (String(data[i][0]) === String(id)) {
-      sh.deleteRow(i + 1);
-      return true;
-    }
-  }
-  return false;
-}
+      <!-- Filter Tabs -->
+      <div class="mk-seg-tabs">
+        <button class="mk-seg-btn active" onclick="setHomeFilter('all', this)">All</button>
+        <button class="mk-seg-btn" onclick="setHomeFilter('Buy', this)">🛒 Buy Milk</button>
+        <button class="mk-seg-btn" onclick="setHomeFilter('Sell', this)">🏪 Sell Milk</button>
+      </div>
 
-function purgeOldTrash(ss) {
-  const sh = ss.getSheetByName(SHEETS.TRASH);
-  if (!sh || sh.getLastRow() <= 1) return 0;
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const expIdx = headers.indexOf('expiresAt');
-  const data = sh.getDataRange().getValues();
-  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  let removed = 0;
-  for (let i = data.length - 1; i >= 1; i--) {
-    let exp = data[i][expIdx];
-    if (exp instanceof Date) exp = Utilities.formatDate(exp, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    if (exp && String(exp) < today) {
-      sh.deleteRow(i + 1);
-      removed++;
-    }
-  }
-  return removed;
-}
+      <!-- Selected Date Balance + 1-Tap Auto Entry -->
+      <div class="mk-smart-strip">
+        <div class="bal-txt">
+          <span id="balDateLbl">आज</span>: <span class="c-blue" id="todayBuyL">0L</span> Buy • <span class="c-green" id="todaySellL">0L</span> Sell
+        </div>
+        <div class="row-gap">
+          <button class="mk-mini-pill-btn warm" onclick="runAutoEntry('Morning')">☀️ सुबह Auto</button>
+          <button class="mk-mini-pill-btn cool" onclick="runAutoEntry('Evening')">🌙 शाम Auto</button>
+        </div>
+      </div>
 
-function applyBulkRates(ss, updates) {
-  const sh = ss.getSheetByName(SHEETS.CUSTOMERS);
-  if (!sh || sh.getLastRow() <= 1 || !updates || !updates.length) return;
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const data = sh.getDataRange().getValues();
-  const idIdx = headers.indexOf('id');
-  const map = {};
-  updates.forEach(u => { map[String(u.id)] = u; });
+      <div class="mk-list-card" id="customerList"></div>
+    </section>
 
-  for (let i = 1; i < data.length; i++) {
-    const u = map[String(data[i][idIdx])];
-    if (!u) continue;
-    ['rateCow', 'rateBuffalo', 'rateOther'].forEach(f => {
-      if (u[f] !== undefined) {
-        const col = headers.indexOf(f);
-        if (col >= 0) sh.getRange(i + 1, col + 1).setValue(Number(u[f]));
-      }
-    });
-  }
-}
+    <!-- VIEW 2: CUSTOMER DETAIL -->
+    <section id="view-customer" class="view">
+      <div class="mk-summary-card rel-card">
+        <div class="mk-buyer-badge" id="detTypeBadge">• Milk Buyer</div>
+        <div class="mk-month-row">
+          <div class="mk-month-nav">
+            <button class="mk-arrow" onclick="stepPeriod(-1)">‹</button>
+            <span class="mk-month-text" id="detPeriodLabel">Dec 2026</span>
+            <button class="mk-arrow" onclick="stepPeriod(1)">›</button>
+          </div>
+          <button class="mk-period-pill" id="custStatusToggleBtn" onclick="toggleCustomerPause()">⏸ छुट्टी</button>
+        </div>
+        <div class="mk-metrics-3">
+          <div><div class="mk-metric-lbl">Milk</div><div class="mk-metric-val c-dark" id="detMonthQty">0.00 L</div></div>
+          <div><div class="mk-metric-lbl">Amount</div><div class="mk-metric-val c-blue" id="detMonthAmt">₹0</div></div>
+          <div><div class="mk-metric-lbl">Due</div><div class="mk-metric-val c-red" id="detNetDue">₹0</div></div>
+        </div>
+        <div class="mk-summary-foot">
+          <div><div class="mk-metric-lbl" style="font-size:11px">Paid</div><div class="paid-big" id="detMonthPaid">₹0</div></div>
+          <div class="prev-pill">Prev: <span id="detPrevBal">₹0</span></div>
+          <div class="mk-outstanding-pill sm-pill">Net: <strong id="detOutPill">₹0</strong></div>
+        </div>
+      </div>
 
-function restoreFullBackup(ss, payload) {
-  const keyMap = {
-    customers: SHEETS.CUSTOMERS,
-    entries: SHEETS.ENTRIES,
-    payments: SHEETS.PAYMENTS,
-    expenses: SHEETS.EXPENSES,
-    cattle: SHEETS.CATTLE,
-    milking: SHEETS.MILKING,
-    requests: SHEETS.REQUESTS,
-    stockLog: SHEETS.STOCKLOG,
-    cashClose: SHEETS.CASHCLOSE,
-    suppliers: SHEETS.SUPPLIERS,
-    supplierTx: SHEETS.SUPPLIERTX,
-    eventOrders: SHEETS.EVENTORDERS,
-    trash: SHEETS.TRASH,
-    auditLog: SHEETS.AUDITLOG
-  };
+      <div class="mk-action-strip">
+        <button class="mk-pill-act wa" onclick="shareMonthlyWhatsApp(selectedCustomerId)">💬 Share</button>
+        <button class="mk-pill-act bl" onclick="openSlipModal(selectedCustomerId)">🖨 Print</button>
+        <button class="mk-pill-act bl" onclick="openPaymentModal(selectedCustomerId)">💳 Pay</button>
+        <button class="mk-pill-act pr" onclick="openPassbookShareModal(selectedCustomerId)">📖 Passbook</button>
+        <button class="mk-pill-act rd" onclick="sendPaymentReminder(selectedCustomerId)">🔔 Reminder</button>
+        <button class="mk-pill-act rd owner-only" onclick="deleteCurrentCustomer()">🗑 Delete</button>
+      </div>
 
-  Object.keys(keyMap).forEach(jsonKey => {
-    if (!Array.isArray(payload[jsonKey])) return;
-    const shName = keyMap[jsonKey];
-    const headers = SCHEMAS[shName];
-    const sh = ss.getSheetByName(shName) || ss.insertSheet(shName);
-    sh.clearContents();
-    sh.appendRow(headers);
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#1266e3').setFontColor('#ffffff');
-    const items = payload[jsonKey];
-    if (items.length) {
-      const matrix = items.map(rec => headers.map(h => rec[h] !== undefined ? rec[h] : ''));
-      sh.getRange(2, 1, matrix.length, headers.length).setValues(matrix);
-    }
-  });
+      <div class="mk-seg-tabs">
+        <button class="mk-seg-btn active" onclick="setCustSubTab('list', this)">Entries (<span id="detEntryCount">0</span>)</button>
+        <button class="mk-seg-btn" onclick="setCustSubTab('calendar', this)">📅 Calendar</button>
+        <button class="mk-seg-btn" onclick="setCustSubTab('payments', this)">💳 Payments</button>
+      </div>
 
-  if (payload.settings && typeof payload.settings === 'object') {
-    const sh = ss.getSheetByName(SHEETS.SETTINGS) || ss.insertSheet(SHEETS.SETTINGS);
-    sh.clearContents();
-    sh.appendRow(['key', 'value']);
-    sh.setFrozenRows(1);
-    const keys = Object.keys(payload.settings);
-    if (keys.length) {
-      const rows = keys.map(k => [k, payload.settings[k]]);
-      sh.getRange(2, 1, rows.length, 2).setValues(rows);
-    }
-  }
-}
+      <div id="custTab-list" class="mk-list-card"></div>
+      <div id="custTab-calendar" style="display:none">
+        <div class="card">
+          <div class="cal-legend">
+            <span class="c-green">● नियमित</span><span class="c-amber">● बदली/एक्स्ट्रा</span><span class="c-red">● नागा (0 L)</span>
+          </div>
+          <div class="cal-grid" id="visualCalendar"></div>
+        </div>
+      </div>
+      <div id="custTab-payments" class="mk-list-card" style="display:none"></div>
+    </section>
 
-function archiveYearData(ss, yearStr) {
-  yearStr = String(yearStr || '').trim();
-  if (!/^\d{4}$/.test(yearStr)) throw new Error('सही 4 अंकों का साल चुनें');
+    <button class="mk-fab" id="custAddEntryFab" onclick="openEntryModal(selectedCustomerId)">+ Add Entry</button>
 
-  const tz = Session.getScriptTimeZone();
-  const normDate = (v) => (v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || ''));
+    <!-- VIEW 3: REPORTS -->
+    <section id="view-reports" class="view owner-only">
+      <div class="mk-seg-tabs two-col">
+        <button class="mk-seg-btn active" onclick="setReportTab('buysell', this)">Buy & Sell</button>
+        <button class="mk-seg-btn" onclick="setReportTab('pnl', this)">Profit & Loss</button>
+      </div>
+      <div id="rep-buysell">
+        <div class="card">
+          <div class="between-row mb10"><strong id="repMonthTitle">7 Days Trend</strong><button class="mk-pill-act wa sm-btn" onclick="shareDailyReportWA()">Share</button></div>
+          <canvas id="trendChart" height="175"></canvas>
+        </div>
+        <div class="card">
+          <div class="sec-h" id="repDayTitle">आज की एंट्रीज</div>
+          <div id="todayEntriesReport"></div>
+        </div>
+      </div>
+      <div id="rep-pnl" style="display:none">
+        <div class="mk-summary-card">
+          <div class="mk-metrics-3">
+            <div><div class="mk-metric-lbl">Total Sell</div><div class="mk-metric-val c-green" id="pnlSell">₹0</div></div>
+            <div><div class="mk-metric-lbl">Buy + Exp</div><div class="mk-metric-val c-red" id="pnlCost">₹0</div></div>
+            <div><div class="mk-metric-lbl">Net Profit</div><div class="mk-metric-val c-blue" id="pnlNet">₹0</div></div>
+          </div>
+          <div class="mk-summary-foot"><span>Margin: <strong id="pnlMargin">0%</strong></span><span>Exp Ratio: <strong id="pnlExpRatio">0%</strong></span></div>
+        </div>
+        <div class="card"><div class="sec-h">6 Months Ledger</div><div id="pnlMonthlyLedger"></div></div>
+      </div>
+    </section>
 
-  const deltaMap = {};
-  const entries = getSheetData(ss, SHEETS.ENTRIES);
-  entries.forEach(e => {
-    if (!normDate(e.date).startsWith(yearStr)) return;
-    const cid = String(e.customerId);
-    const tot = Number(e.total || 0);
-    deltaMap[cid] = (deltaMap[cid] || 0) + tot - (e.mode === 'Cash' ? tot : 0);
-  });
-  const payments = getSheetData(ss, SHEETS.PAYMENTS);
-  payments.forEach(p => {
-    if (!normDate(p.date).startsWith(yearStr)) return;
-    const cid = String(p.customerId);
-    deltaMap[cid] = (deltaMap[cid] || 0) - Number(p.amount || 0);
-  });
+    <!-- VIEW 4: EXPENSES -->
+    <section id="view-expenses" class="view owner-only">
+      <div class="mk-summary-card between-row">
+        <div><div class="mk-metric-lbl">इस माह का डेयरी खर्च</div><div class="mk-metric-val c-red" id="totalMonthExp">₹0</div></div>
+        <button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+      </div>
+      <div class="mk-list-card" id="expenseList"></div>
+    </section>
 
-  // Update each customer's openingBal to carry forward archived year net balance
-  const custSh = ss.getSheetByName(SHEETS.CUSTOMERS);
-  if (custSh && custSh.getLastRow() > 1) {
-    const ch = custSh.getRange(1, 1, 1, custSh.getLastColumn()).getValues()[0];
-    const idIdx = ch.indexOf('id'), openIdx = ch.indexOf('openingBal');
-    const cdata = custSh.getDataRange().getValues();
-    for (let i = 1; i < cdata.length; i++) {
-      const cid = String(cdata[i][idIdx]);
-      if (deltaMap[cid]) {
-        const curOpen = Number(cdata[i][openIdx] || 0);
-        custSh.getRange(i + 1, openIdx + 1).setValue(Number((curOpen + deltaMap[cid]).toFixed(2)));
-      }
-    }
-  }
+    <!-- VIEW 5: SETTINGS -->
+    <section id="view-settings" class="view owner-only">
+      <div class="card">
+        <div class="sec-h c-blue">📖 ग्राहक पासबुक पोर्टल (1-Link Mobile Login)</div>
+        <input class="form-input mb8" id="setPortalLinkBox" readonly />
+        <div class="grid-2">
+          <button class="btn btn-outline btn-sm" onclick="copyUniversalPortalLink()">📋 लिंक कॉपी</button>
+          <button class="btn btn-green btn-sm" onclick="openPassbookPortalLinkModal()">📱 QR व WhatsApp</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-h">☁️ Google Sheets Sync URL</div>
+        <input type="url" class="form-input mb8" id="setApiUrl" />
+        <button class="btn btn-green full" onclick="saveApiUrlAndSync()">🔗 कनेक्ट और सिंक करें</button>
+      </div>
+      <div class="card">
+        <div class="sec-h">🏪 Business & UPI Payment Info</div>
+        <div class="form-group"><label class="form-label">Business Name</label><input class="form-input" id="setBizName" /></div>
+        <div class="form-group"><label class="form-label">Tagline</label><input class="form-input" id="setTagline" /></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="setPhone" /></div>
+          <div class="form-group"><label class="form-label">UPI ID</label><input class="form-input" id="setUpiId" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Banking Name</label><input class="form-input" id="setReceiver" /></div>
+        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="setAddress" /></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Owner PIN</label><input class="form-input" id="setOwnerPin" maxlength="6" /></div>
+          <div class="form-group"><label class="form-label">Delivery PIN</label><input class="form-input" id="setDeliveryPin" maxlength="6" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Custom Logo</label><input type="file" accept="image/*" class="form-input" onchange="handleLogoUpload(event)" /></div>
+        <button class="btn btn-primary full" onclick="saveAppSettings()">Save Settings</button>
+      </div>
+    </section>
 
-  const archiveTargets = [
-    { sheet: SHEETS.ENTRIES, dateCol: 'date' },
-    { sheet: SHEETS.PAYMENTS, dateCol: 'date' },
-    { sheet: SHEETS.EXPENSES, dateCol: 'date' },
-    { sheet: SHEETS.STOCKLOG, dateCol: 'date' },
-    { sheet: SHEETS.CASHCLOSE, dateCol: 'date' },
-    { sheet: SHEETS.MILKING, dateCol: 'date' },
-    { sheet: SHEETS.REQUESTS, dateCol: 'date' },
-    { sheet: SHEETS.SUPPLIERTX, dateCol: 'date' }
-  ];
+    <!-- VIEW 6: CUSTOMER PASSBOOK PORTAL -->
+    <section id="view-passbook" class="view">
+      <div id="portalLoginBox" class="portal-login-card" style="display:none">
+        <img id="plLogo" src="logo.png" class="pl-logo" onerror="this.src=FALLBACK_LOGO" />
+        <h2 class="c-blue" id="plBizName">संजय अमृत डेयरी</h2>
+        <div class="pl-tag" id="plTagline">शुद्धता हमारी पहचान</div>
+        <div class="sec-h">अपनी डिजिटल दूध पासबुक देखें</div>
+        <p class="muted-sm">डेयरी में रजिस्टर्ड अपना 10 अंकों का मोबाइल नंबर डालें:</p>
+        <div class="portal-phone-box">
+          <span>+91</span>
+          <input type="tel" id="portalPhoneInput" maxlength="10" placeholder="मोबाइल नंबर लिखें" onkeydown="if(event.key==='Enter') lookupPassbookByPhone()" />
+        </div>
+        <div id="portalLoginErr" class="err-txt"></div>
+        <button class="btn btn-primary full" id="portalLoginBtn" onclick="lookupPassbookByPhone()">📖 मेरा खाता देखें</button>
+      </div>
 
-  const summary = {};
-  archiveTargets.forEach(t => {
-    const sh = ss.getSheetByName(t.sheet);
-    if (!sh || sh.getLastRow() <= 1) { summary[t.sheet] = 0; return; }
-    const all = sh.getDataRange().getValues();
-    const headers = all[0];
-    const dIdx = headers.indexOf(t.dateCol);
-    const keep = [headers];
-    const move = [];
-    for (let i = 1; i < all.length; i++) {
-      const dv = normDate(all[i][dIdx]);
-      if (dv.startsWith(yearStr)) move.push(all[i]);
-      else keep.push(all[i]);
-    }
-    summary[t.sheet] = move.length;
-    if (move.length) {
-      const archName = 'Archive_' + yearStr + '_' + t.sheet;
-      let archSh = ss.getSheetByName(archName);
-      if (!archSh) {
-        archSh = ss.insertSheet(archName);
-        archSh.appendRow(headers);
-        archSh.setFrozenRows(1);
-      }
-      archSh.getRange(archSh.getLastRow() + 1, 1, move.length, headers.length).setValues(move);
+      <div id="portalDashBox" style="display:none">
+        <div class="mk-summary-card">
+          <div class="between-row mb10">
+            <div class="row-flex">
+              <img id="pbLogo" src="logo.png" class="pb-mini-logo" onerror="this.src=FALLBACK_LOGO" />
+              <div><div class="pb-name" id="pbCustName">ग्राहक</div><div class="muted-xs" id="pbCustSub">मोबाइल</div></div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="pbSwitchBtn" onclick="logoutPortal()">नंबर बदलें</button>
+          </div>
+          <div id="pbMultiSelectWrap" style="display:none" class="mb8">
+            <select class="form-select" id="pbAccountSelect" onchange="selectPortalAccount(this.value)"></select>
+          </div>
+          <div class="mk-month-row">
+            <div class="mk-month-nav">
+              <button class="mk-arrow" onclick="changePortalMonth(-1)">‹</button>
+              <span class="mk-month-text" id="pbMonthLabel">Dec 2026</span>
+              <button class="mk-arrow" onclick="changePortalMonth(1)">›</button>
+            </div>
+          </div>
+          <div class="mk-metrics-3">
+            <div><div class="mk-metric-lbl">इस माह दूध</div><div class="mk-metric-val c-dark" id="pbMilk">0 L</div></div>
+            <div><div class="mk-metric-lbl">इस माह बिल</div><div class="mk-metric-val c-blue" id="pbAmt">₹0</div></div>
+            <div><div class="mk-metric-lbl">कुल देय</div><div class="mk-metric-val c-red" id="pbDue">₹0</div></div>
+          </div>
+          <div class="mk-summary-foot"><span>पिछला बाकी: <strong id="pbPrev">₹0</strong></span><span>जमा: <strong class="c-green" id="pbPaid">₹0</strong></span></div>
+          <div id="pbQR" class="center-box"></div>
+          <div class="grid-2 mt10">
+            <a id="pbUpiPayBtn" href="#" class="btn btn-green no-dec">💳 UPI पेमेंट</a>
+            <button class="btn btn-primary" onclick="openSlipModal(portalActiveCustomerId)">📄 बिल डाउनलोड</button>
+          </div>
+        </div>
+        <div class="mk-seg-tabs">
+          <button class="mk-seg-btn active" onclick="setPbTab('entries', this)">📋 लेन-देन</button>
+          <button class="mk-seg-btn" onclick="setPbTab('cal', this)">📅 कैलेंडर</button>
+          <button class="mk-seg-btn" onclick="setPbTab('pays', this)">💳 जमा</button>
+        </div>
+        <div id="pbTab-entries" class="mk-list-card"></div>
+        <div id="pbTab-cal" class="card" style="display:none"><div class="cal-grid" id="pbCalendar"></div></div>
+        <div id="pbTab-pays" class="mk-list-card" style="display:none"></div>
+      </div>
+    </section>
+  </main>
 
-      sh.clearContents();
-      sh.getRange(1, 1, keep.length, headers.length).setValues(keep);
-      sh.setFrozenRows(1);
-      sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#1266e3').setFontColor('#ffffff');
-    }
-  });
-  return summary;
-}
+  <!-- BOTTOM NAV -->
+  <nav class="mk-bnav" id="mainBottomNav">
+    <button class="mk-bnav-btn active" onclick="switchView('home')" id="nav-home">
+      <svg fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span>
+    </button>
+    <button class="mk-bnav-btn owner-only" onclick="switchView('reports')" id="nav-reports">
+      <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 20V10M12 20V4M6 20v-6"/></svg><span>Reports</span>
+    </button>
+    <div class="mk-center-wrap">
+      <button class="mk-center-fab" onclick="openCustomerModal()">
+        <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+      </button>
+      <span class="mk-center-lbl">Add User</span>
+    </div>
+    <button class="mk-bnav-btn owner-only" onclick="switchView('expenses')" id="nav-expenses">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span>Expenses</span>
+    </button>
+    <button class="mk-bnav-btn owner-only" onclick="switchView('settings')" id="nav-settings">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span>
+    </button>
+  </nav>
 
-function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+  <!-- MODALS -->
+  <div id="modalsRoot"></div>
+  <div class="toast" id="toast"></div>
 
-function doGet(e) {
-  try {
-    const ss = setupSheets();
-    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'sync';
-
-    if (action === 'passbookByPhone') {
-      const targetPhone = cleanPhone10(e.parameter.phone);
-      if (targetPhone.length < 10) return jsonResponse({ ok: false, error: 'कृपया सही 10 अंकों का मोबाइल नंबर डालें' });
-      const matched = getSheetData(ss, SHEETS.CUSTOMERS).filter(c => cleanPhone10(c.phone) === targetPhone);
-      if (!matched.length) return jsonResponse({ ok: false, error: 'इस मोबाइल नंबर से कोई खाता नहीं मिला। डेयरी संचालक से नंबर जुड़वाएं।' });
-      const ids = matched.map(c => String(c.id));
-      const settings = getSettingsObj(ss);
-      delete settings.ownerPin; delete settings.deliveryPin;
-      return jsonResponse({
-        ok: true, customers: matched,
-        entries: getSheetData(ss, SHEETS.ENTRIES).filter(en => ids.includes(String(en.customerId))),
-        payments: getSheetData(ss, SHEETS.PAYMENTS).filter(p => ids.includes(String(p.customerId))),
-        requests: getSheetData(ss, SHEETS.REQUESTS).filter(r => ids.includes(String(r.customerId))),
-        settings
+  <script src="app.js?v=5"></script>
+  <script src="addons.js?v=2"></script>
+  <script src="addons2.js?v=2"></script>
+  <script src="addons3.js?v=1"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
     }
-
-    if (action === 'passbook') {
-      const cid = String(e.parameter.cid || '');
-      const customer = getSheetData(ss, SHEETS.CUSTOMERS).find(c => String(c.id) === cid);
-      if (!customer) return jsonResponse({ ok: false, error: 'खाता नहीं मिला' });
-      const settings = getSettingsObj(ss);
-      delete settings.ownerPin; delete settings.deliveryPin;
-      return jsonResponse({
-        ok: true, customers: [customer],
-        entries: getSheetData(ss, SHEETS.ENTRIES).filter(en => String(en.customerId) === cid),
-        payments: getSheetData(ss, SHEETS.PAYMENTS).filter(p => String(p.customerId) === cid),
-        requests: getSheetData(ss, SHEETS.REQUESTS).filter(r => String(r.customerId) === cid),
-        settings
-      });
-    }
-
-    purgeOldTrash(ss);
-    const auditAll = getSheetData(ss, SHEETS.AUDITLOG);
-    return jsonResponse({
-      ok: true,
-      customers: getSheetData(ss, SHEETS.CUSTOMERS),
-      entries: getSheetData(ss, SHEETS.ENTRIES),
-      payments: getSheetData(ss, SHEETS.PAYMENTS),
-      expenses: getSheetData(ss, SHEETS.EXPENSES),
-      cattle: getSheetData(ss, SHEETS.CATTLE),
-      milking: getSheetData(ss, SHEETS.MILKING),
-      requests: getSheetData(ss, SHEETS.REQUESTS),
-      stockLog: getSheetData(ss, SHEETS.STOCKLOG),
-      cashClose: getSheetData(ss, SHEETS.CASHCLOSE),
-      suppliers: getSheetData(ss, SHEETS.SUPPLIERS),
-      supplierTx: getSheetData(ss, SHEETS.SUPPLIERTX),
-      eventOrders: getSheetData(ss, SHEETS.EVENTORDERS),
-      trash: getSheetData(ss, SHEETS.TRASH),
-      auditLog: auditAll.slice(-150),
-      settings: getSettingsObj(ss),
-      serverTime: new Date().toISOString()
-    });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.toString() });
-  }
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(20000);
-    const ss = setupSheets();
-    const body = JSON.parse(e.postData.contents);
-
-    if (body.action === 'restoreFullBackup') {
-      restoreFullBackup(ss, body.payload || {});
-      return jsonResponse({ ok: true, action: 'restoreFullBackup' });
-    }
-    if (body.action === 'archiveYear') {
-      const summary = archiveYearData(ss, body.year);
-      return jsonResponse({ ok: true, action: 'archiveYear', summary });
-    }
-
-    const runOp = (op) => {
-      if (op.action === 'saveCustomer') upsertRow(ss, SHEETS.CUSTOMERS, 'id', op.data);
-      else if (op.action === 'bulkCustomers') (op.data || []).forEach(it => upsertRow(ss, SHEETS.CUSTOMERS, 'id', it));
-      else if (op.action === 'deleteCustomer') deleteRowById(ss, SHEETS.CUSTOMERS, op.id);
-      else if (op.action === 'saveEntry') upsertRow(ss, SHEETS.ENTRIES, 'id', op.data);
-      else if (op.action === 'bulkEntries') (op.data || []).forEach(it => upsertRow(ss, SHEETS.ENTRIES, 'id', it));
-      else if (op.action === 'deleteEntry') deleteRowById(ss, SHEETS.ENTRIES, op.id);
-      else if (op.action === 'savePayment') upsertRow(ss, SHEETS.PAYMENTS, 'id', op.data);
-      else if (op.action === 'bulkPayments') (op.data || []).forEach(it => upsertRow(ss, SHEETS.PAYMENTS, 'id', it));
-      else if (op.action === 'deletePayment') deleteRowById(ss, SHEETS.PAYMENTS, op.id);
-      else if (op.action === 'saveExpense') upsertRow(ss, SHEETS.EXPENSES, 'id', op.data);
-      else if (op.action === 'deleteExpense') deleteRowById(ss, SHEETS.EXPENSES, op.id);
-      else if (op.action === 'saveCattle') upsertRow(ss, SHEETS.CATTLE, 'id', op.data);
-      else if (op.action === 'deleteCattle') deleteRowById(ss, SHEETS.CATTLE, op.id);
-      else if (op.action === 'saveMilking') upsertRow(ss, SHEETS.MILKING, 'id', op.data);
-      else if (op.action === 'deleteMilking') deleteRowById(ss, SHEETS.MILKING, op.id);
-      else if (op.action === 'saveRequest') upsertRow(ss, SHEETS.REQUESTS, 'id', op.data);
-      else if (op.action === 'deleteRequest') deleteRowById(ss, SHEETS.REQUESTS, op.id);
-      else if (op.action === 'saveStockLog') upsertRow(ss, SHEETS.STOCKLOG, 'id', op.data);
-      else if (op.action === 'deleteStockLog') deleteRowById(ss, SHEETS.STOCKLOG, op.id);
-      else if (op.action === 'saveCashClose') upsertRow(ss, SHEETS.CASHCLOSE, 'id', op.data);
-      else if (op.action === 'deleteCashClose') deleteRowById(ss, SHEETS.CASHCLOSE, op.id);
-      else if (op.action === 'saveSupplier') upsertRow(ss, SHEETS.SUPPLIERS, 'id', op.data);
-      else if (op.action === 'deleteSupplier') deleteRowById(ss, SHEETS.SUPPLIERS, op.id);
-      else if (op.action === 'saveSupplierTx') upsertRow(ss, SHEETS.SUPPLIERTX, 'id', op.data);
-      else if (op.action === 'deleteSupplierTx') deleteRowById(ss, SHEETS.SUPPLIERTX, op.id);
-      else if (op.action === 'saveEventOrder') upsertRow(ss, SHEETS.EVENTORDERS, 'id', op.data);
-      else if (op.action === 'deleteEventOrder') deleteRowById(ss, SHEETS.EVENTORDERS, op.id);
-      else if (op.action === 'saveTrash') upsertRow(ss, SHEETS.TRASH, 'id', op.data);
-      else if (op.action === 'deleteTrash') deleteRowById(ss, SHEETS.TRASH, op.id);
-      else if (op.action === 'purgeOldTrash') purgeOldTrash(ss);
-      else if (op.action === 'saveAudit') upsertRow(ss, SHEETS.AUDITLOG, 'id', op.data);
-      else if (op.action === 'bulkRateUpdate') applyBulkRates(ss, op.updates);
-      else if (op.action === 'saveSettings') {
-        Object.keys(op.data || {}).forEach(k => upsertRow(ss, SHEETS.SETTINGS, 'key', { key: k, value: op.data[k] }));
-      }
-    };
-
-    if (body.action === 'batchSync') (body.ops || []).forEach(runOp);
-    else runOp(body);
-    return jsonResponse({ ok: true, action: body.action });
-  } catch (err) {
-    return jsonResponse({ ok: false, error: err.toString() });
-  } finally {
-    lock.releaseLock();
-  }
-}
+  </script>
+</body>
+</html>
