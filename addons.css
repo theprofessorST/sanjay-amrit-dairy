@@ -1,0 +1,118 @@
+/* Startup PIN Lock */
+.mk-lock-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: linear-gradient(160deg, #0e52b8 0%, #1266e3 55%, #0c3891 100%);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.mk-lock-card {
+  background: #fff; width: 100%; max-width: 340px; border-radius: 26px;
+  padding: 26px 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+}
+.mk-lock-logo { width: 82px; height: 82px; object-fit: contain; margin-bottom: 6px; }
+.mk-lock-title { font-size: 20px; font-weight: 800; color: #1266e3; }
+.mk-lock-sub { font-size: 12px; color: #d97706; font-weight: 700; margin-bottom: 14px; }
+.mk-pin-input {
+  width: 100%; padding: 13px; border: 2px solid #cbd5e1; border-radius: 14px;
+  font-size: 26px; font-weight: 800; letter-spacing: 12px; text-align: center;
+  background: #f8fafc; outline: none; margin: 10px 0 8px;
+}
+.mk-pin-input:focus { border-color: #1266e3; background: #fff; }
+.mk-pin-hint { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+
+/* Home Quick Feature Chips */
+.mk-quick-hub {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px;
+}
+.mk-hub-btn {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 6px;
+  font-size: 12px; font-weight: 700; color: #1e293b; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+}
+.mk-hub-btn:active { transform: scale(0.97); background: #eef5ff; }
+
+/* Contact Picker Bar inside Add User */
+.mk-contact-bar {
+  display: grid; grid-template-columns: 1.3fr 1fr; gap: 7px; margin-bottom: 11px;
+}
+.mk-contact-btn {
+  border: 1.5px dashed #1266e3; background: #eef5ff; color: #1266e3;
+  border-radius: 11px; padding: 9px 10px; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.mk-contact-btn.alt { border-color: #16a34a; background: #eafaf1; color: #15803d; }
+
+/* Checklist */
+.mk-prog-track { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+.mk-prog-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #22c55e); border-radius: 999px; transition: width 0.25s; }
+.mk-chk-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 11px 12px; border-bottom: 1px solid #e9eef5; background: #fff;
+}
+.mk-chk-row.done { background: #f4fdf7; }
+.mk-chk-row.absent { background: #fff5f5; }
+.mk-route-badge {
+  min-width: 28px; height: 28px; border-radius: 8px; background: #eef5ff; color: #1266e3;
+  font-size: 11.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.mk-chk-qty {
+  width: 58px; padding: 6px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+  font-size: 13px; font-weight: 800; text-align: center; background: #f8fafc;
+}
+.mk-chk-ok { background: #16a34a; color: #fff; border: none; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.mk-chk-no { background: #fee2e2; color: #dc2626; border: none; border-radius: 9px; padding: 7px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* Due Collection Hub */
+.mk-due-row {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 13px; border-bottom: 1px solid #e9eef5; background: #fff;
+}
+.mk-due-actions { display: grid; grid-template-columns: 1fr 1.25fr 0.9fr; gap: 6px; }
+.mk-sent-tag { font-size: 10px; background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 999px; font-weight: 700; margin-left: 4px; }
+
+/* Branded Digital Bill Card */
+.mk-bill-card {
+  width: 100%; max-width: 380px; margin: 0 auto; background: #fff;
+  border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 28px rgba(15,23,42,0.12); color: #0f172a;
+}
+.mk-bc-head {
+  background: linear-gradient(135deg, #0c3891 0%, #1266e3 65%, #1d4ed8 100%);
+  color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 11px;
+  border-bottom: 4px solid #f59e0b;
+}
+.mk-bc-logo { width: 54px; height: 54px; border-radius: 12px; background: #fff; object-fit: contain; padding: 2px; flex-shrink: 0; }
+.mk-bc-biz { font-size: 18px; font-weight: 800; line-height: 1.15; }
+.mk-bc-tag { font-size: 11px; color: #fde68a; font-weight: 700; }
+.mk-bc-body { padding: 14px 15px; }
+.mk-bc-cust { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px dashed #cbd5e1; padding-bottom: 9px; margin-bottom: 10px; }
+.mk-bc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; text-align: center; }
+.mk-bc-stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 5px; }
+.mk-bc-stat span { font-size: 10.5px; color: #64748b; display: block; font-weight: 600; }
+.mk-bc-stat strong { font-size: 15px; font-weight: 800; }
+.mk-bc-ledger { background: #f8fafc; border-radius: 12px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 10px; }
+.mk-bc-lrow { display: flex; justify-content: space-between; padding: 3px 0; }
+.mk-bc-total { display: flex; justify-content: space-between; border-top: 1.5px solid #cbd5e1; margin-top: 5px; padding-top: 7px; font-size: 16px; font-weight: 800; color: #dc2626; }
+.mk-bc-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-bottom: 11px; }
+.mk-bc-dot {
+  border-radius: 6px; padding: 4px 1px; text-align: center; font-size: 9px; font-weight: 700;
+  background: #f1f5f9; color: #475569;
+}
+.mk-bc-dot.g { background: #dcfce7; color: #166534; }
+.mk-bc-dot.y { background: #fef3c7; color: #92400e; }
+.mk-bc-dot.r { background: #fee2e2; color: #991b1b; }
+.mk-bc-pay { display: flex; align-items: center; gap: 11px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 13px; padding: 10px; }
+.mk-bc-pay img, .mk-bc-pay canvas { width: 82px !important; height: 82px !important; background: #fff; padding: 3px; border-radius: 8px; }
+.mk-bc-foot { background: #f1f5f9; text-align: center; font-size: 10.5px; font-weight: 700; color: #475569; padding: 7px; }
+
+/* Cattle Cards */
+.mk-cattle-card {
+  background: #fff; border-radius: 16px; padding: 13px; border: 1px solid #e2e8f0;
+  margin-bottom: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.mk-cattle-alert { background: #fef3c7; color: #92400e; padding: 5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; margin-top: 6px; }
+.mk-milk-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-bottom: 1px solid #e9eef5; background: #fff;
+}
+.mk-bulk-preview { max-height: 210px; overflow-y: auto; background: #f8fafc; border-radius: 11px; padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 12.5px; margin: 10px 0; }
