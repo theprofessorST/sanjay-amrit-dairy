@@ -1,4 +1,4 @@
-/* संजय अमृत डेयरी — Addons Module v2.1 (Date Nav + Direct Delete + Duplicate Guard) */
+/* संजय अमृत डेयरी — Addons Module v2.2 (Customer Manage + Active/Deactivate + Delete + Month Nav + Entry Delete) */
 (function () {
   let booted = false;
   let prMode = 'absent';
@@ -7,6 +7,8 @@
   let trashTab = 'trash';
   let auditFilter = 'all';
   let stkMode = 'convert';
+  let homeStatusFilter = 'all';
+  let umStatusFilter = 'all';
 
   const ITEM_RATES = { Curd: 80, Ghee: 700, Paneer: 360, Khoya: 400 };
   const ITEM_HI = { Curd: 'दही', Ghee: 'घी', Paneer: 'पनीर', Khoya: 'खोया', Milk: 'दूध', Other: 'अन्य' };
@@ -17,6 +19,9 @@
   function isCustomerPortalUrl() {
     const p = new URLSearchParams(window.location.search);
     return p.get('portal') === 'customer' || !!p.get('passbook');
+  }
+  function isCustInactive(c) {
+    return !!c && (c.status === 'Paused' || c.status === 'Inactive');
   }
   function addDaysLocal(ds, n) {
     const d = parseYMD(ds);
@@ -72,7 +77,7 @@
   function formatShortItem(type, it) {
     if (!it) return '-';
     if (type === 'Entry') return `${String(it.date).slice(0, 10)} ${it.shift} ${it.category} ${it.qty}L @ ₹${it.rate} = ₹${it.total}`;
-    if (type === 'Customer') return `${it.name} (${it.phone || '-'}) Cow:₹${it.rateCow} Buf:₹${it.rateBuffalo}`;
+    if (type === 'Customer') return `${it.name} (${it.phone || '-'}) [${it.status || 'Active'}] Cow:₹${it.rateCow} Buf:₹${it.rateBuffalo}`;
     if (type === 'Payment') return `${it.date} ₹${it.amount} (${it.mode})`;
     if (type === 'Expense') return `${it.date} ${it.title} ₹${it.amount}`;
     if (type === 'Cattle') return `${it.name} (${it.status})`;
@@ -112,7 +117,6 @@
     return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
-  /* Inject compact styles for entry delete buttons, duplicate badge & arrow z-index */
   function injectFixStyles() {
     if (document.getElementById('mkFixStyles')) return;
     const st = document.createElement('style');
@@ -121,30 +125,94 @@
       #view-customer .mk-month-row,
       #view-customer .mk-month-nav,
       #view-customer .mk-arrow {
-        position: relative;
-        z-index: 20;
-        pointer-events: auto;
+        position: relative; z-index: 20; pointer-events: auto;
       }
       #view-customer .mk-arrow {
-        min-width: 36px;
-        min-height: 36px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        touch-action: manipulation;
-        cursor: pointer;
+        min-width: 36px; min-height: 36px; display: inline-flex;
+        align-items: center; justify-content: center;
+        touch-action: manipulation; cursor: pointer;
       }
-      #view-customer .mk-buyer-badge {
-        pointer-events: none;
+      #view-customer .mk-buyer-badge { pointer-events: none; }
+      #custTab-list { padding-bottom: 112px !important; }
+
+      /* Customer Status Filter Bar on Home */
+      .mk-status-bar {
+        display: grid; grid-template-columns: 1fr 1fr 1fr 1.15fr; gap: 5px; margin: 0 0 8px;
       }
-      #custTab-list {
-        padding-bottom: 112px !important;
+      .mk-st-chip {
+        border: 1px solid #e2e8f0; background: #fff; color: #334155;
+        border-radius: 10px; padding: 6px 4px; font-size: 11.2px; font-weight: 700;
+        cursor: pointer; text-align: center; white-space: nowrap;
       }
+      .mk-st-chip.active { background: #1266e3; border-color: #1266e3; color: #fff; }
+      .mk-st-chip.mgr { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+      /* Customer Row More Button & Inactive Badge */
+      .mk-cust-row.is-inactive { opacity: 0.72; background: #f8fafc; }
+      .mk-cust-right { gap: 5px !important; }
+      .mk-add-btn { padding: 7px 9px !important; font-size: 12px !important; }
+      .mk-more-btn {
+        width: 28px; height: 32px; border-radius: 9px; border: 1px solid #e2e8f0;
+        background: #f1f5f9; color: #334155; font-size: 17px; font-weight: 800;
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        flex-shrink: 0; line-height: 1;
+      }
+      .mk-more-btn:active { background: #dbeafe; }
+      .mk-inact-pill {
+        display: inline-block; background: #fee2e2; color: #b91c1c;
+        font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+      }
+
+      /* Customer Detail Direct Control Row */
+      .mk-det-ctrl {
+        display: grid; grid-template-columns: 1.35fr 0.85fr 1fr; gap: 6px;
+      }
+      .mk-ctrl-btn {
+        border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 6px;
+        font-size: 11.8px; font-weight: 800; cursor: pointer; text-align: center;
+        background: #fff; color: #1e293b;
+      }
+      .mk-ctrl-btn.deact { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
+      .mk-ctrl-btn.act { background: #dcfce7; border-color: #86efac; color: #166534; }
+      .mk-ctrl-btn.edit { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+      .mk-ctrl-btn.del { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+
+      /* Customer Action Sheet */
+      .mk-act-head {
+        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+        padding: 11px 13px; margin-bottom: 10px;
+      }
+      .mk-act-list { display: flex; flex-direction: column; gap: 8px; }
+      .mk-act-item {
+        width: 100%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a;
+        border-radius: 13px; padding: 12px 14px; font-size: 14px; font-weight: 700;
+        text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      }
+      .mk-act-item.warn { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
+      .mk-act-item.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+      .mk-act-item.danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+      .mk-edit-actbar {
+        display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-top: 9px;
+      }
+
+      /* Users Management Screen */
+      .mk-um-row {
+        display: flex; flex-direction: column; gap: 8px;
+        padding: 12px 13px; border-bottom: 1px solid #e9eef5; background: #fff;
+      }
+      .mk-um-row.inactive { background: #f8fafc; opacity: 0.85; }
+      .mk-um-acts { display: grid; grid-template-columns: 1.25fr 0.85fr 0.85fr; gap: 6px; }
+      .mk-um-st {
+        font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: 5px;
+      }
+      .mk-um-st.on { background: #dcfce7; color: #166534; }
+      .mk-um-st.off { background: #fee2e2; color: #b91c1c; }
+
+      /* Duplicate Banner & Entry Rows */
       .mk-dup-banner {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
         background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;
-        padding: 9px 11px; font-size: 12px; font-weight: 700;
-        border-radius: 12px; margin: 8px;
+        padding: 9px 11px; font-size: 12px; font-weight: 700; border-radius: 12px; margin: 8px;
       }
       .mk-dup-btn {
         background: #dc2626; color: #fff; border: none; border-radius: 8px;
@@ -154,12 +222,8 @@
         display: flex; align-items: flex-start; gap: 10px;
         padding: 12px; border-bottom: 1px solid #e9eef5; background: #fff;
       }
-      .mk-fe-row.exact-dup {
-        background: #fff5f5; border-left: 4px solid #dc2626;
-      }
-      .mk-fe-row.shift-dup {
-        background: #fffbeb; border-left: 4px solid #f59e0b;
-      }
+      .mk-fe-row.exact-dup { background: #fff5f5; border-left: 4px solid #dc2626; }
+      .mk-fe-row.shift-dup { background: #fffbeb; border-left: 4px solid #f59e0b; }
       .mk-fe-box {
         min-width: 68px; border-radius: 13px; border: 1.5px solid #86efac;
         background: #f0fdf4; padding: 8px 6px 6px; text-align: center;
@@ -229,20 +293,274 @@
     }
 
     injectHubAndDrawer();
+    injectStatusFilterBar();
     injectViews();
+    injectCustActionModal();
     injectDetailExtraStrip();
+    enhanceCustomerModalStatus();
     hookOwnerFunctions();
     bindDetailMonthNav();
 
     setTimeout(() => {
       bindDetailMonthNav();
+      injectStatusFilterBar();
+      enhanceCustomerModalStatus();
+      enhanceHomeCustomerRows();
       if (selectedCustomerId && isViewActive('customer')) renderCleanEntryList(selectedCustomerId);
       if (navigator.onLine && state.apiUrl) window.syncFromCloud();
     }, 150);
   });
 
   /* =========================================================================
-     2. MONTH NAVIGATION FIX (< दिसं 2026 >) + ENTRY LIST WITH DELETE
+     2. CUSTOMER ACTIVE/DEACTIVATE, DELETE & MANAGE USERS SCREEN
+     ========================================================================= */
+  function injectStatusFilterBar() {
+    const list = document.getElementById('customerList');
+    if (!list || document.getElementById('mkStatusFilterBar')) return;
+    list.insertAdjacentHTML('beforebegin', `
+      <div class="mk-status-bar" id="mkStatusFilterBar">
+        <button type="button" class="mk-st-chip active" id="stBtnAll" onclick="setHomeStatusFilter('all', this)">सभी (<span id="stCntAll">0</span>)</button>
+        <button type="button" class="mk-st-chip" id="stBtnAct" onclick="setHomeStatusFilter('Active', this)">सक्रिय (<span id="stCntAct">0</span>)</button>
+        <button type="button" class="mk-st-chip" id="stBtnPau" onclick="setHomeStatusFilter('Paused', this)">बंद (<span id="stCntPau">0</span>)</button>
+        <button type="button" class="mk-st-chip mgr owner-only" onclick="switchView('users')">👥 मैनेज</button>
+      </div>`);
+  }
+
+  function injectCustActionModal() {
+    if (document.getElementById('modal-cust-actions')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="modal-backdrop" id="modal-cust-actions" onclick="if(event.target===this) closeModal('modal-cust-actions')">
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div class="modal-title">ग्राहक विकल्प</div>
+            <button class="close-btn" onclick="closeModal('modal-cust-actions')">×</button>
+          </div>
+          <div id="custActBody"></div>
+        </div>
+      </div>`);
+  }
+
+  function enhanceCustomerModalStatus() {
+    const stSel = document.getElementById('cStatus');
+    if (stSel) {
+      const opts = stSel.querySelectorAll('option');
+      if (opts[0]) opts[0].textContent = '✅ Active (सक्रिय / चालू)';
+      if (opts[1]) opts[1].textContent = '⛔ Deactivated / छुट्टी (बंद)';
+    }
+    const modal = document.querySelector('#modal-customer .modal-sheet');
+    if (!modal || document.getElementById('cEditActionBar')) return;
+    const saveBtn = modal.querySelector('button[onclick="saveCustomerForm()"]');
+    if (saveBtn) {
+      saveBtn.insertAdjacentHTML('afterend', `
+        <div class="mk-edit-actbar owner-only" id="cEditActionBar" style="display:none">
+          <button type="button" class="mk-ctrl-btn deact" id="cToggleActiveBtn" onclick="toggleCustomerFromModal()">⛔ डिएक्टिवेट करें</button>
+          <button type="button" class="mk-ctrl-btn del" onclick="deleteCustomerFromModal()">🗑️ ग्राहक डिलीट</button>
+        </div>`);
+    }
+  }
+
+  function syncModalEditActionBar(cid) {
+    const bar = document.getElementById('cEditActionBar');
+    const tog = document.getElementById('cToggleActiveBtn');
+    if (!bar || !tog) return;
+    const c = cid ? state.customers.find(x => String(x.id) === String(cid)) : null;
+    if (!c) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'grid';
+    const inactive = isCustInactive(c);
+    tog.className = 'mk-ctrl-btn ' + (inactive ? 'act' : 'deact');
+    tog.textContent = inactive ? '✅ एक्टिवेट (चालू) करें' : '⛔ डिएक्टिवेट (बंद) करें';
+  }
+
+  window.toggleCustomerFromModal = function () {
+    const cid = document.getElementById('cId')?.value;
+    if (!cid) return;
+    window.toggleCustomerStatusById(cid);
+    const c = state.customers.find(x => String(x.id) === String(cid));
+    const stSel = document.getElementById('cStatus');
+    if (stSel && c) stSel.value = c.status;
+    syncModalEditActionBar(cid);
+  };
+
+  window.deleteCustomerFromModal = function () {
+    const cid = document.getElementById('cId')?.value;
+    if (!cid) return;
+    window.deleteCustomerById(cid);
+  };
+
+  window.setHomeStatusFilter = function (val, btn) {
+    homeStatusFilter = val;
+    document.querySelectorAll('#mkStatusFilterBar .mk-st-chip').forEach(b => {
+      if (!b.classList.contains('mgr')) b.classList.remove('active');
+    });
+    if (btn) btn.classList.add('active');
+    applyHomeStatusFilter();
+  };
+
+  function applyHomeStatusFilter() {
+    const total = state.customers.length;
+    const inactiveCnt = state.customers.filter(isCustInactive).length;
+    const activeCnt = total - inactiveCnt;
+    const elAll = document.getElementById('stCntAll');
+    const elAct = document.getElementById('stCntAct');
+    const elPau = document.getElementById('stCntPau');
+    if (elAll) elAll.textContent = total;
+    if (elAct) elAct.textContent = activeCnt;
+    if (elPau) elPau.textContent = inactiveCnt;
+
+    const listBox = document.getElementById('customerList');
+    if (!listBox) return;
+    const oldEmpty = document.getElementById('mkNoStatusMatch');
+    if (oldEmpty) oldEmpty.remove();
+
+    let visible = 0;
+    listBox.querySelectorAll('.mk-cust-row').forEach(row => {
+      const left = row.querySelector('.mk-cust-left');
+      const m = (left?.getAttribute('onclick') || '').match(/openCustomerDetail\('([^']+)'\)/);
+      const c = m ? state.customers.find(x => String(x.id) === String(m[1])) : null;
+      if (!c) return;
+      const inactive = isCustInactive(c);
+      let show = true;
+      if (homeStatusFilter === 'Active') show = !inactive;
+      else if (homeStatusFilter === 'Paused') show = inactive;
+      row.style.display = show ? 'flex' : 'none';
+      if (show) visible++;
+    });
+
+    if (visible === 0 && listBox.querySelectorAll('.mk-cust-row').length > 0) {
+      const msg = homeStatusFilter === 'Paused' ? 'कोई बंद (Deactivated) ग्राहक नहीं है' : 'इस फिल्टर में कोई ग्राहक नहीं है';
+      listBox.insertAdjacentHTML('beforeend', `<div id="mkNoStatusMatch" style="text-align:center;padding:24px;color:var(--muted);font-size:13px">${msg}</div>`);
+    }
+  }
+
+  window.openCustActionSheet = function (cid) {
+    const c = state.customers.find(x => String(x.id) === String(cid));
+    if (!c) return;
+    const b = getCustomerBalances(c.id, state.viewMonth);
+    const inactive = isCustInactive(c);
+    const isOwner = state.role !== 'delivery';
+    const cidJs = escJs(c.id);
+    const entryCnt = state.entries.filter(e => String(e.customerId) === String(c.id)).length;
+
+    document.getElementById('custActBody').innerHTML = `
+      <div class="mk-act-head">
+        <div class="between-row">
+          <div>
+            <strong style="font-size:16px">${escapeHtml(c.name)}</strong>
+            <span class="mk-um-st ${inactive ? 'off' : 'on'}">${inactive ? '⛔ बंद / निष्क्रिय' : '✅ सक्रिय'}</span>
+          </div>
+          <strong class="${b.netDue > 0 ? 'c-red' : 'c-green'}">${b.netDue >= 0 ? 'Due ' : 'Adv '}${fmtRs(Math.abs(b.netDue))}</strong>
+        </div>
+        <div class="muted-xs" style="margin-top:3px">📞 ${escapeHtml(c.phone || 'नंबर नहीं')} • ${c.type === 'Buy' ? 'पशुपालक (Buy)' : 'ग्राहक (Sell)'} • ${entryCnt} एंट्रीज</div>
+      </div>
+      <div class="mk-act-list">
+        <button type="button" class="mk-act-item" onclick="closeModal('modal-cust-actions');openCustomerDetail('${cidJs}')">📖 पूरा खाता खोलें</button>
+        ${isOwner ? `<button type="button" class="mk-act-item" onclick="closeModal('modal-cust-actions');openCustomerModal('${cidJs}')">✏️ एडिट करें (नाम / मोबाइल / रेट)</button>` : ''}
+        <button type="button" class="mk-act-item ${inactive ? 'ok' : 'warn'}" onclick="toggleCustomerStatusById('${cidJs}')">
+          ${inactive ? '✅ एक्टिवेट करें (खाता चालू करें)' : '⛔ डिएक्टिवेट करें (अस्थायी बंद / छुट्टी)'}
+        </button>
+        ${isOwner ? `<button type="button" class="mk-act-item danger" onclick="deleteCustomerById('${cidJs}')">🗑️ ग्राहक डिलीट करें (30-दिन Trash)</button>` : ''}
+      </div>`;
+    openModal('modal-cust-actions');
+  };
+
+  window.toggleCustomerStatusById = function (cid) {
+    const c = state.customers.find(x => String(x.id) === String(cid));
+    if (!c) return;
+    const oldStatus = isCustInactive(c) ? 'Paused' : 'Active';
+    const nextStatus = oldStatus === 'Paused' ? 'Active' : 'Paused';
+    c.status = nextStatus;
+    const label = nextStatus === 'Paused' ? 'डिएक्टिवेट (बंद)' : 'एक्टिवेट (चालू)';
+    const aud = makeAuditRec('Status', 'Customer', c.id, `${c.name} को ${label} किया गया`, oldStatus, nextStatus);
+    if (typeof saveLocalState === 'function') saveLocalState();
+    pushToCloud({ action: 'batchSync', ops: [{ action: 'saveCustomer', data: c }, { action: 'saveAudit', data: aud }] });
+    closeModal('modal-cust-actions');
+    renderAll();
+    if (isViewActive('users')) renderUsersMgmtView();
+    showToast(nextStatus === 'Paused' ? `⛔ ${c.name} बंद (Deactivated) हो गया` : `✅ ${c.name} चालू (Active) हो गया`);
+  };
+
+  window.deleteCustomerById = function (cid) {
+    const item = state.customers.find(x => String(x.id) === String(cid));
+    if (!item) return;
+    const b = getCustomerBalances(item.id, state.viewMonth);
+    const entryCnt = state.entries.filter(e => String(e.customerId) === String(item.id)).length;
+    const dueLine = b.netDue !== 0 ? `\nबकाया/एडवांस: ${b.netDue > 0 ? 'Due ' : 'Adv '}${fmtRs(Math.abs(b.netDue))}` : '';
+    if (!confirm(`"${item.name}" को डिलीट करके Trash (30 दिन Undo) में भेजें?${dueLine}\nदर्ज एंट्रीज: ${entryCnt}\n(पुरानी एंट्रीज Trash से वापस लाने पर फिर जुड़ जाएंगी)`)) return;
+
+    const tr = makeTrashRec('Customer', item, `ग्राहक: ${item.name} (${item.phone || '-'})`);
+    const aud = makeAuditRec('Delete', 'Customer', item.id, `ग्राहक डिलीट: ${item.name}`, formatShortItem('Customer', item), 'Trash में');
+    state.trash.unshift(tr);
+    state.customers = state.customers.filter(x => String(x.id) !== String(cid));
+    if (typeof saveLocalState === 'function') saveLocalState();
+    pushToCloud({ action: 'batchSync', ops: [{ action: 'saveTrash', data: tr }, { action: 'saveAudit', data: aud }, { action: 'deleteCustomer', id: item.id }] });
+    closeModal('modal-cust-actions');
+    closeModal('modal-customer');
+    if (String(selectedCustomerId) === String(cid)) {
+      selectedCustomerId = null;
+      switchView('home');
+    }
+    renderAll();
+    if (isViewActive('users')) renderUsersMgmtView();
+    showToast(`🗑️ "${item.name}" Trash में भेजा गया`);
+  };
+
+  window.setUmFilter = function (f, btn) {
+    umStatusFilter = f;
+    btn.parentElement.querySelectorAll('.mk-seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderUsersMgmtView();
+  };
+
+  window.renderUsersMgmtView = function () {
+    const box = document.getElementById('umList');
+    if (!box) return;
+    const q = (document.getElementById('umSearch')?.value || '').toLowerCase().trim();
+    const total = state.customers.length;
+    const inactiveCnt = state.customers.filter(isCustInactive).length;
+    const elT = document.getElementById('umCntAll'); if (elT) elT.textContent = total;
+    const elA = document.getElementById('umCntAct'); if (elA) elA.textContent = total - inactiveCnt;
+    const elP = document.getElementById('umCntPau'); if (elP) elP.textContent = inactiveCnt;
+
+    const list = state.customers.filter(c => {
+      const inactive = isCustInactive(c);
+      if (umStatusFilter === 'Active' && inactive) return false;
+      if (umStatusFilter === 'Paused' && !inactive) return false;
+      if (q && !(String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').includes(q))) return false;
+      return true;
+    }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+
+    if (!list.length) {
+      box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">कोई ग्राहक नहीं मिला</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(c => {
+      const inactive = isCustInactive(c);
+      const b = getCustomerBalances(c.id, state.viewMonth);
+      const cnt = state.entries.filter(e => String(e.customerId) === String(c.id)).length;
+      const cidJs = escJs(c.id);
+      return `<div class="mk-um-row ${inactive ? 'inactive' : ''}">
+        <div class="between-row" onclick="openCustomerDetail('${cidJs}')" style="cursor:pointer">
+          <div class="min-w0">
+            <div><strong style="font-size:14.5px">${escapeHtml(c.name)}</strong><span class="mk-um-st ${inactive ? 'off' : 'on'}">${inactive ? 'बंद' : 'सक्रिय'}</span></div>
+            <div class="muted-xs">📞 ${escapeHtml(c.phone || '-')} • ${c.type === 'Buy' ? 'Buy' : 'Sell'} • ${c.milkType} ₹${getCustomerRate(c, c.milkType)}/L • ${cnt} एंट्री</div>
+          </div>
+          <strong class="${b.netDue > 0 ? 'c-red' : 'c-green'}">${fmtRs(Math.abs(b.netDue))}</strong>
+        </div>
+        <div class="mk-um-acts">
+          <button type="button" class="mk-ctrl-btn ${inactive ? 'act' : 'deact'}" onclick="toggleCustomerStatusById('${cidJs}')">${inactive ? '✅ चालू करें' : '⛔ बंद करें'}</button>
+          <button type="button" class="mk-ctrl-btn edit" onclick="openCustomerModal('${cidJs}')">✏️ एडिट</button>
+          <button type="button" class="mk-ctrl-btn del" onclick="deleteCustomerById('${cidJs}')">🗑️ डिलीट</button>
+        </div>
+      </div>`;
+    }).join('');
+  };
+
+  /* =========================================================================
+     3. MONTH NAVIGATION FIX (< दिसं 2026 >) + ENTRY LIST WITH DELETE
      ========================================================================= */
   window.stepCustomerMonth = function (delta) {
     const curYm = state.viewMonth || (state.viewDate || toLocalYMD()).slice(0, 7);
@@ -310,7 +628,6 @@
     const box = document.getElementById('custTab-list');
     if (!box || !cid) return;
     const ym = String(state.viewMonth || toLocalYMD().slice(0, 7)).slice(0, 7);
-    const cust = state.customers.find(x => String(x.id) === String(cid));
     const list = state.entries
       .filter(e => String(e.customerId) === String(cid) && String(e.date || '').slice(0, 10).startsWith(ym))
       .sort((a, b) => {
@@ -324,7 +641,6 @@
     const cntEl = document.getElementById('detEntryCount');
     if (cntEl) cntEl.textContent = list.length;
 
-    /* Detect exact duplicates (date + shift + category + milkType + qty) & same-shift multiples */
     const exactMap = {};
     const shiftMap = {};
     list.forEach(en => {
@@ -338,7 +654,6 @@
     });
 
     const exactDupExtraCount = Object.values(exactMap).reduce((s, c) => s + (c > 1 ? c - 1 : 0), 0);
-
     let bannerHtml = '';
     if (exactDupExtraCount > 0) {
       bannerHtml = `<div class="mk-dup-banner">
@@ -409,20 +724,14 @@
   }
 
   window.shareSingleEntrySafe = function (eid) {
-    if (typeof shareSingleEntryWA === 'function') {
-      shareSingleEntryWA(eid);
-      return;
-    }
-    const en = state.entries.find(x => String(x.id) === String(eid));
-    if (!en) return;
+    if (typeof shareSingleEntryWA === 'function') { shareSingleEntryWA(eid); return; }
+    const en = state.entries.find(x => String(x.id) === String(eid)); if (!en) return;
     const c = state.customers.find(x => String(x.id) === String(en.customerId));
-    const msg = `*${state.settings.businessName}*\n${c?.name || ''}\nतारीख़: ${fmtEntryDateHi(en.date)}\n${en.qty} (${en.category}) @ ₹${en.rate} = *${fmtRs(en.total)}*`;
-    openWhatsApp(c?.phone || '', msg);
+    openWhatsApp(c?.phone || '', `*${state.settings.businessName}*\n${c?.name || ''}\nतारीख़: ${fmtEntryDateHi(en.date)}\n${en.qty} (${en.category}) @ ₹${en.rate} = *${fmtRs(en.total)}*`);
   };
 
   window.quickDeleteEntry = function (entryId) {
-    const item = state.entries.find(x => String(x.id) === String(entryId));
-    if (!item) return;
+    const item = state.entries.find(x => String(x.id) === String(entryId)); if (!item) return;
     const c = state.customers.find(x => String(x.id) === String(item.customerId));
     const ds = String(item.date || '').slice(0, 10);
     const sh = item.shift === 'Evening' ? 'शाम' : 'सुबह';
@@ -444,14 +753,12 @@
     const list = state.entries
       .filter(e => String(e.customerId) === String(cid) && String(e.date || '').slice(0, 10).startsWith(ym))
       .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-
     const seen = new Set();
     const extras = [];
     list.forEach(en => {
       const ds = String(en.date || '').slice(0, 10);
       const k = `${ds}|${en.shift}|${en.category || 'Milk'}|${en.milkType || 'Cow'}|${Number(en.qty || 0).toFixed(2)}`;
-      if (seen.has(k)) extras.push(en);
-      else seen.add(k);
+      if (seen.has(k)) extras.push(en); else seen.add(k);
     });
     if (!extras.length) return showToast('कोई एक जैसी डबल एंट्री नहीं मिली');
     if (!confirm(`${fmtYmHi(ym)} की ${extras.length} अतिरिक्त डबल एंट्री हटाकर Trash में भेजें? (हर तारीख़/शिफ्ट की 1 एंट्री सुरक्षित रहेगी)`)) return;
@@ -475,15 +782,44 @@
   };
 
   /* =========================================================================
-     3. HOOKS INTO CORE + ADDONS.JS
+     4. HOOKS INTO CORE + ADDONS.JS
      ========================================================================= */
   function hookOwnerFunctions() {
+    const origAuto = window.runAutoEntry;
+    window.runAutoEntry = function (shift) {
+      const vd = state.viewDate, tm = nowTimeStr(), created = [];
+      state.customers.forEach(c => {
+        if (isCustInactive(c)) return;
+        const qty = Number(shift === 'Morning' ? c.morningQty : c.eveningQty);
+        if (!qty || qty <= 0) return;
+        if (state.entries.some(e => String(e.customerId) === String(c.id) && String(e.date).slice(0, 10) === vd && e.shift === shift && e.category === 'Milk')) return;
+        const rate = getCustomerRate(c, c.milkType);
+        const entry = {
+          id: uid('en'), customerId: c.id, date: vd, time: tm, shift, mode: 'Credit',
+          category: 'Milk', milkType: c.milkType || 'Cow', qty, rate,
+          total: Number((qty * rate).toFixed(2)), remarks: `Auto Entry (${shift})`, isAuto: true, createdAt: new Date().toISOString()
+        };
+        state.entries.push(entry); created.push(entry);
+      });
+      if (!created.length) {
+        if (typeof origAuto === 'function' && !state.customers.some(isCustInactive)) { origAuto(shift); return; }
+        return showToast(`${fmtEntryDateHi(vd)} की ${shift === 'Morning' ? 'सुबह' : 'शाम'} ऑटो-एंट्री पहले से हो चुकी है`);
+      }
+      pushToCloud({ action: 'bulkEntries', data: created });
+      renderAll();
+      showToast(`⚡ ${fmtEntryDateHi(vd)}: ${created.length} ऑटो-एंट्री हो गईं!`);
+    };
+
+    const origOpenCust = window.openCustomerModal;
+    window.openCustomerModal = function (cid = null) {
+      origOpenCust(cid);
+      enhanceCustomerModalStatus();
+      syncModalEditActionBar(cid);
+    };
+
     const origStepPeriod = window.stepPeriod;
     window.stepPeriod = function (delta) {
-      if (isViewActive('customer')) {
-        window.stepCustomerMonth(delta);
-        return;
-      }
+      if (isViewActive('customer')) { window.stepCustomerMonth(delta); return; }
       const modeSel = document.getElementById('periodModeSelect');
       if (isViewActive('home') && modeSel && modeSel.value === 'monthly') {
         const nextYm = shiftMonthStr(state.viewMonth || (state.viewDate || toLocalYMD()).slice(0, 7), delta);
@@ -528,6 +864,7 @@
     window.renderAll = function () {
       ensureArrays();
       origRenderAll();
+      injectStatusFilterBar();
       updateBadgesAndBanners();
       enhanceHomeCustomerRows();
       if (selectedCustomerId) {
@@ -535,6 +872,7 @@
         renderDetailExtras(selectedCustomerId);
         renderCleanEntryList(selectedCustomerId);
       }
+      if (isViewActive('users')) renderUsersMgmtView();
       if (isViewActive('requests')) renderRequestsView();
       if (isViewActive('stock')) renderStockView();
       if (isViewActive('cash')) renderCashView();
@@ -544,6 +882,7 @@
     const origRenderHome = window.renderHome;
     window.renderHome = function () {
       origRenderHome();
+      injectStatusFilterBar();
       updateBadgesAndBanners();
       enhanceHomeCustomerRows();
     };
@@ -563,6 +902,7 @@
         bindDetailMonthNav();
         renderCleanEntryList(selectedCustomerId);
       }
+      if (name === 'users') renderUsersMgmtView();
       if (name === 'requests') renderRequestsView();
       if (name === 'stock') renderStockView();
       if (name === 'cash') renderCashView();
@@ -581,28 +921,23 @@
       const ds = String(document.getElementById('eDate')?.value || '').slice(0, 10);
       const shift = document.getElementById('eShift')?.value;
       const cat = document.getElementById('eCategory')?.value || 'Milk';
-
       if (!id && cid && ds && shift) {
         const dup = state.entries.find(e =>
           String(e.customerId) === String(cid) &&
           String(e.date || '').slice(0, 10) === ds &&
-          e.shift === shift &&
-          (e.category || 'Milk') === cat
+          e.shift === shift && (e.category || 'Milk') === cat
         );
         if (dup) {
-          const ok = confirm(`⚠️ इस तारीख़ (${fmtEntryDateHi(ds)}) और ${shift === 'Evening' ? 'शाम' : 'सुबह'} की एंट्री (${dup.qty} = ₹${dup.total}) पहले से दर्ज है!\nक्या आप वाकई एक और (डबल) एंट्री जोड़ना चाहते हैं?`);
-          if (!ok) return;
+          if (!confirm(`⚠️ इस तारीख़ (${fmtEntryDateHi(ds)}) और ${shift === 'Evening' ? 'शाम' : 'सुबह'} की एंट्री (${dup.qty} = ₹${dup.total}) पहले से दर्ज है!\nक्या आप वाकई एक और (डबल) एंट्री जोड़ना चाहते हैं?`)) return;
         }
       }
-
       const old = id ? JSON.parse(JSON.stringify(state.entries.find(x => String(x.id) === String(id)) || null)) : null;
       origSaveEntry();
       if (old) {
         const updated = state.entries.find(x => String(x.id) === String(id));
         if (updated) {
           const c = state.customers.find(x => String(x.id) === String(updated.customerId));
-          const aud = makeAuditRec('Edit', 'Entry', id, `${c?.name || ''} एंट्री बदली`, formatShortItem('Entry', old), formatShortItem('Entry', updated));
-          pushToCloud({ action: 'saveAudit', data: aud });
+          pushToCloud({ action: 'saveAudit', data: makeAuditRec('Edit', 'Entry', id, `${c?.name || ''} एंट्री बदली`, formatShortItem('Entry', old), formatShortItem('Entry', updated)) });
         }
       }
     };
@@ -631,18 +966,7 @@
     };
 
     window.deleteCurrentCustomer = function () {
-      if (!selectedCustomerId) return;
-      const item = state.customers.find(x => String(x.id) === String(selectedCustomerId));
-      if (!item || !confirm(`"${item.name}" को हटाकर Trash (30 दिन Undo) में भेजें?`)) return;
-      const tr = makeTrashRec('Customer', item, `ग्राहक: ${item.name} (${item.phone || '-'})`);
-      const aud = makeAuditRec('Delete', 'Customer', item.id, `ग्राहक डिलीट: ${item.name}`, formatShortItem('Customer', item), 'Trash में');
-      state.trash.unshift(tr);
-      state.customers = state.customers.filter(x => String(x.id) !== String(selectedCustomerId));
-      pushToCloud({ action: 'batchSync', ops: [{ action: 'saveTrash', data: tr }, { action: 'saveAudit', data: aud }, { action: 'deleteCustomer', id: item.id }] });
-      selectedCustomerId = null;
-      switchView('home');
-      renderAll();
-      showToast('🗑️ ग्राहक Trash में भेजा गया');
+      if (selectedCustomerId) window.deleteCustomerById(selectedCustomerId);
     };
 
     window.deletePayment = function (pid) {
@@ -686,7 +1010,7 @@
   }
 
   /* =========================================================================
-     4. UI INJECTION
+     5. UI INJECTION (HUB, DRAWER, VIEWS)
      ========================================================================= */
   function injectHubAndDrawer() {
     const hub = document.getElementById('mkQuickHub');
@@ -706,6 +1030,7 @@
     if (drw && !document.getElementById('drwAddon2')) {
       drw.insertAdjacentHTML('afterend', `
         <div id="drwAddon2">
+          <button class="drawer-item owner-only" onclick="switchView('users');closeDrawer()">👥 ग्राहक मैनेज (Edit / बंद / Delete)</button>
           <button class="drawer-item" onclick="switchView('requests');closeDrawer()">🔔 ग्राहक अनुरोध (Passbook)</button>
           <button class="drawer-item owner-only" onclick="switchView('stock');closeDrawer()">🧈 दूध रूपांतरण व स्टॉक</button>
           <button class="drawer-item owner-only" onclick="switchView('cash');closeDrawer()">💵 गल्ला मिलान व बर्तन हिसाब</button>
@@ -725,6 +1050,23 @@
     const main = document.querySelector('main.mk-sheet');
     if (!main || document.getElementById('view-requests')) return;
     main.insertAdjacentHTML('beforeend', `
+      <section id="view-users" class="view owner-only">
+        <div class="mk-summary-card">
+          <div class="between-row mb8">
+            <button class="btn btn-outline btn-sm" onclick="switchView('home')">← वापस</button>
+            <strong style="font-size:15.5px">👥 ग्राहक मैनेज करें</strong>
+            <button class="btn btn-primary btn-sm" onclick="openCustomerModal()">+ नया</button>
+          </div>
+          <input type="text" class="form-input mb8" id="umSearch" placeholder="🔍 नाम या मोबाइल से खोजें..." oninput="renderUsersMgmtView()" />
+          <div class="mk-seg-tabs" style="margin-bottom:0">
+            <button class="mk-seg-btn active" onclick="setUmFilter('all', this)">सभी (<span id="umCntAll">0</span>)</button>
+            <button class="mk-seg-btn" onclick="setUmFilter('Active', this)">सक्रिय (<span id="umCntAct">0</span>)</button>
+            <button class="mk-seg-btn" onclick="setUmFilter('Paused', this)">बंद (<span id="umCntPau">0</span>)</button>
+          </div>
+        </div>
+        <div class="mk-list-card" id="umList"></div>
+      </section>
+
       <section id="view-requests" class="view">
         <div class="mk-summary-card between-row">
           <button class="btn btn-outline btn-sm" onclick="switchView('home')">← वापस</button>
@@ -836,10 +1178,10 @@
   }
 
   /* =========================================================================
-     5. PREPAID ADVANCE, CONTAINERS & BANNERS
+     6. PREPAID ADVANCE, CONTAINERS, DETAIL CONTROLS & BANNERS
      ========================================================================= */
   function getAdvanceInfo(c) {
-    if (!c || c.type !== 'Sell' || c.status === 'Paused') return null;
+    if (!c || c.type !== 'Sell' || isCustInactive(c)) return null;
     const b = getCustomerBalances(c.id, state.viewMonth);
     if (b.netDue >= 0) return null;
     const adv = Math.abs(b.netDue);
@@ -900,17 +1242,32 @@
       const m = (left.getAttribute('onclick') || '').match(/openCustomerDetail\('([^']+)'\)/);
       if (!m) return;
       const c = state.customers.find(x => String(x.id) === String(m[1])); if (!c) return;
+      const inactive = isCustInactive(c);
+      row.classList.toggle('is-inactive', inactive);
+
       const nameEl = row.querySelector('.mk-cust-name');
       const timeEl = row.querySelector('.mk-cust-time');
-      const cans = Number(c.containerBal || 0);
-      if (nameEl && cans > 0 && !nameEl.querySelector('.mk-can-badge')) {
-        nameEl.insertAdjacentHTML('beforeend', `<span class="mk-can-badge">🥛${cans}</span>`);
+      const rightEl = row.querySelector('.mk-cust-right');
+      const cidJs = escJs(c.id);
+
+      if (nameEl) {
+        const oldInact = nameEl.querySelector('.mk-inact-pill');
+        if (inactive && !oldInact) nameEl.insertAdjacentHTML('beforeend', `<span class="mk-inact-pill">बंद</span>`);
+        if (!inactive && oldInact) oldInact.remove();
+        const cans = Number(c.containerBal || 0);
+        if (cans > 0 && !nameEl.querySelector('.mk-can-badge')) {
+          nameEl.insertAdjacentHTML('beforeend', `<span class="mk-can-badge">🥛${cans}</span>`);
+        }
       }
       const info = getAdvanceInfo(c);
       if (timeEl && info && info.daysLeft !== null && !timeEl.querySelector('.mk-adv-pill')) {
         timeEl.insertAdjacentHTML('beforeend', `<span class="mk-adv-pill ${info.isLow ? 'low' : 'ok'}">${info.isLow ? '⚠️ ' : ''}${info.daysLeft} दिन</span>`);
       }
+      if (rightEl && !rightEl.querySelector('.mk-more-btn')) {
+        rightEl.insertAdjacentHTML('beforeend', `<button type="button" class="mk-more-btn" title="Edit / बंद / Delete" onclick="event.stopPropagation();openCustActionSheet('${cidJs}')">⋮</button>`);
+      }
     });
+    applyHomeStatusFilter();
   }
 
   function renderDetailExtras(cid) {
@@ -918,21 +1275,31 @@
     const box = document.getElementById('detAddonStrip');
     const c = state.customers.find(x => String(x.id) === String(cid));
     if (!box || !c) return;
+    const inactive = isCustInactive(c);
     const cans = Number(c.containerBal || 0);
     const info = getAdvanceInfo(c);
+    const cidJs = escJs(c.id);
+    const pauseBtn = document.getElementById('custStatusToggleBtn');
+    if (pauseBtn) pauseBtn.textContent = inactive ? '▶ चालू' : '⏸ बंद';
+
     let html = `
+      <div class="mk-det-ctrl">
+        <button type="button" class="mk-ctrl-btn ${inactive ? 'act' : 'deact'}" onclick="toggleCustomerStatusById('${cidJs}')">${inactive ? '✅ एक्टिवेट करें' : '⛔ डिएक्टिवेट'}</button>
+        <button type="button" class="mk-ctrl-btn edit owner-only" onclick="openCustomerModal('${cidJs}')">✏️ एडिट</button>
+        <button type="button" class="mk-ctrl-btn del owner-only" onclick="deleteCustomerById('${cidJs}')">🗑️ डिलीट</button>
+      </div>
       <div class="mk-can-bar">
         <span>🥛 बर्तन / बोतल / केन बाकी: <strong style="font-size:15px">${cans}</strong></span>
         <div class="row-gap">
-          <button class="mk-can-btn minus" onclick="adjustContainer('${escJs(c.id)}', -1)">-1 वापस</button>
-          <button class="mk-can-btn plus" onclick="adjustContainer('${escJs(c.id)}', 1)">+1 दिया</button>
+          <button class="mk-can-btn minus" onclick="adjustContainer('${cidJs}', -1)">-1 वापस</button>
+          <button class="mk-can-btn plus" onclick="adjustContainer('${cidJs}', 1)">+1 दिया</button>
         </div>
       </div>`;
     if (info && info.daysLeft !== null) {
       html += `
         <div class="mk-adv-bar ${info.isLow ? '' : 'healthy'}">
           <span>${info.isLow ? '⚠️' : '💰'} एडवांस ${fmtRs(info.adv)} • लगभग <strong>${info.daysLeft} दिन</strong> चलेगा</span>
-          <button class="btn btn-green btn-sm" style="padding:4px 9px;font-size:11px" onclick="sendRechargeWA('${escJs(c.id)}')">💬 रिचार्ज</button>
+          <button class="btn btn-green btn-sm" style="padding:4px 9px;font-size:11px" onclick="sendRechargeWA('${cidJs}')">💬 रिचार्ज</button>
         </div>`;
     }
     box.innerHTML = html;
@@ -971,7 +1338,7 @@
   };
 
   /* =========================================================================
-     6. REQUESTS VIEW & PORTAL WIDGET
+     7. REQUESTS VIEW & PORTAL WIDGET
      ========================================================================= */
   window.setReqTab = function (tab, btn) {
     reqTab = tab;
@@ -1123,7 +1490,7 @@
   };
 
   /* =========================================================================
-     7. STOCK, CASH DRAWER, CONTAINERS, TRASH & AUDIT
+     8. STOCK, CASH DRAWER, CONTAINERS, TRASH & AUDIT
      ========================================================================= */
   window.setStkMode = function (mode, btn) {
     stkMode = mode;
