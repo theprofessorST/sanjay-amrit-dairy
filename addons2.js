@@ -1,4 +1,4 @@
-/* संजय अमृत डेयरी — Addons Module v2.2 (Customer Manage + Active/Deactivate + Delete + Month Nav + Entry Delete) */
+/* संजय अमृत डेयरी — Addons Module v2.3 (Empty All Trash Fix + Customer Manage + Month Nav + Entry Delete) */
 (function () {
   let booted = false;
   let prMode = 'absent';
@@ -9,6 +9,7 @@
   let stkMode = 'convert';
   let homeStatusFilter = 'all';
   let umStatusFilter = 'all';
+  let emptyingTrash = false;
 
   const ITEM_RATES = { Curd: 80, Ghee: 700, Paneer: 360, Khoya: 400 };
   const ITEM_HI = { Curd: 'दही', Ghee: 'घी', Paneer: 'पनीर', Khoya: 'खोया', Milk: 'दूध', Other: 'अन्य' };
@@ -56,7 +57,7 @@
     return s;
   }
   function ensureArrays() {
-    ['cattle', 'milking', 'requests', 'stockLog', 'cashClose', 'suppliers', 'supplierTx', 'eventOrders', 'trash', 'auditLog'].forEach(k => {
+    ['cattle', 'milking', 'requests', 'stockLog', 'cashClose', 'suppliers', 'supplierTx', 'eventOrders', 'waQueue', 'trash', 'auditLog'].forEach(k => {
       if (!Array.isArray(state[k])) state[k] = [];
     });
   }
@@ -135,7 +136,13 @@
       #view-customer .mk-buyer-badge { pointer-events: none; }
       #custTab-list { padding-bottom: 112px !important; }
 
-      /* Customer Status Filter Bar on Home */
+      .mk-trash-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        background: #fef2f2; border-bottom: 1px solid #fecaca;
+        padding: 10px 12px; font-size: 12px;
+      }
+      .mk-trash-top .muted-xs { color: #991b1b; font-weight: 600; }
+
       .mk-status-bar {
         display: grid; grid-template-columns: 1fr 1fr 1fr 1.15fr; gap: 5px; margin: 0 0 8px;
       }
@@ -147,7 +154,6 @@
       .mk-st-chip.active { background: #1266e3; border-color: #1266e3; color: #fff; }
       .mk-st-chip.mgr { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
 
-      /* Customer Row More Button & Inactive Badge */
       .mk-cust-row.is-inactive { opacity: 0.72; background: #f8fafc; }
       .mk-cust-right { gap: 5px !important; }
       .mk-add-btn { padding: 7px 9px !important; font-size: 12px !important; }
@@ -163,7 +169,6 @@
         font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 4px;
       }
 
-      /* Customer Detail Direct Control Row */
       .mk-det-ctrl {
         display: grid; grid-template-columns: 1.35fr 0.85fr 1fr; gap: 6px;
       }
@@ -177,7 +182,6 @@
       .mk-ctrl-btn.edit { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
       .mk-ctrl-btn.del { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
 
-      /* Customer Action Sheet */
       .mk-act-head {
         background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
         padding: 11px 13px; margin-bottom: 10px;
@@ -195,7 +199,6 @@
         display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-top: 9px;
       }
 
-      /* Users Management Screen */
       .mk-um-row {
         display: flex; flex-direction: column; gap: 8px;
         padding: 12px 13px; border-bottom: 1px solid #e9eef5; background: #fff;
@@ -208,7 +211,6 @@
       .mk-um-st.on { background: #dcfce7; color: #166534; }
       .mk-um-st.off { background: #fee2e2; color: #b91c1c; }
 
-      /* Duplicate Banner & Entry Rows */
       .mk-dup-banner {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
         background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;
@@ -218,6 +220,7 @@
         background: #dc2626; color: #fff; border: none; border-radius: 8px;
         padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
       }
+      .mk-dup-btn:disabled { opacity: 0.6; cursor: not-allowed; }
       .mk-fe-row {
         display: flex; align-items: flex-start; gap: 10px;
         padding: 12px; border-bottom: 1px solid #e9eef5; background: #fff;
@@ -364,10 +367,7 @@
     const tog = document.getElementById('cToggleActiveBtn');
     if (!bar || !tog) return;
     const c = cid ? state.customers.find(x => String(x.id) === String(cid)) : null;
-    if (!c) {
-      bar.style.display = 'none';
-      return;
-    }
+    if (!c) { bar.style.display = 'none'; return; }
     bar.style.display = 'grid';
     const inactive = isCustInactive(c);
     tog.className = 'mk-ctrl-btn ' + (inactive ? 'act' : 'deact');
@@ -375,8 +375,7 @@
   }
 
   window.toggleCustomerFromModal = function () {
-    const cid = document.getElementById('cId')?.value;
-    if (!cid) return;
+    const cid = document.getElementById('cId')?.value; if (!cid) return;
     window.toggleCustomerStatusById(cid);
     const c = state.customers.find(x => String(x.id) === String(cid));
     const stSel = document.getElementById('cStatus');
@@ -385,8 +384,7 @@
   };
 
   window.deleteCustomerFromModal = function () {
-    const cid = document.getElementById('cId')?.value;
-    if (!cid) return;
+    const cid = document.getElementById('cId')?.value; if (!cid) return;
     window.deleteCustomerById(cid);
   };
 
@@ -410,10 +408,8 @@
     if (elAct) elAct.textContent = activeCnt;
     if (elPau) elPau.textContent = inactiveCnt;
 
-    const listBox = document.getElementById('customerList');
-    if (!listBox) return;
-    const oldEmpty = document.getElementById('mkNoStatusMatch');
-    if (oldEmpty) oldEmpty.remove();
+    const listBox = document.getElementById('customerList'); if (!listBox) return;
+    const oldEmpty = document.getElementById('mkNoStatusMatch'); if (oldEmpty) oldEmpty.remove();
 
     let visible = 0;
     listBox.querySelectorAll('.mk-cust-row').forEach(row => {
@@ -436,8 +432,7 @@
   }
 
   window.openCustActionSheet = function (cid) {
-    const c = state.customers.find(x => String(x.id) === String(cid));
-    if (!c) return;
+    const c = state.customers.find(x => String(x.id) === String(cid)); if (!c) return;
     const b = getCustomerBalances(c.id, state.viewMonth);
     const inactive = isCustInactive(c);
     const isOwner = state.role !== 'delivery';
@@ -467,8 +462,7 @@
   };
 
   window.toggleCustomerStatusById = function (cid) {
-    const c = state.customers.find(x => String(x.id) === String(cid));
-    if (!c) return;
+    const c = state.customers.find(x => String(x.id) === String(cid)); if (!c) return;
     const oldStatus = isCustInactive(c) ? 'Paused' : 'Active';
     const nextStatus = oldStatus === 'Paused' ? 'Active' : 'Paused';
     c.status = nextStatus;
@@ -483,8 +477,7 @@
   };
 
   window.deleteCustomerById = function (cid) {
-    const item = state.customers.find(x => String(x.id) === String(cid));
-    if (!item) return;
+    const item = state.customers.find(x => String(x.id) === String(cid)); if (!item) return;
     const b = getCustomerBalances(item.id, state.viewMonth);
     const entryCnt = state.entries.filter(e => String(e.customerId) === String(item.id)).length;
     const dueLine = b.netDue !== 0 ? `\nबकाया/एडवांस: ${b.netDue > 0 ? 'Due ' : 'Adv '}${fmtRs(Math.abs(b.netDue))}` : '';
@@ -498,10 +491,7 @@
     pushToCloud({ action: 'batchSync', ops: [{ action: 'saveTrash', data: tr }, { action: 'saveAudit', data: aud }, { action: 'deleteCustomer', id: item.id }] });
     closeModal('modal-cust-actions');
     closeModal('modal-customer');
-    if (String(selectedCustomerId) === String(cid)) {
-      selectedCustomerId = null;
-      switchView('home');
-    }
+    if (String(selectedCustomerId) === String(cid)) { selectedCustomerId = null; switchView('home'); }
     renderAll();
     if (isViewActive('users')) renderUsersMgmtView();
     showToast(`🗑️ "${item.name}" Trash में भेजा गया`);
@@ -515,8 +505,7 @@
   };
 
   window.renderUsersMgmtView = function () {
-    const box = document.getElementById('umList');
-    if (!box) return;
+    const box = document.getElementById('umList'); if (!box) return;
     const q = (document.getElementById('umSearch')?.value || '').toLowerCase().trim();
     const total = state.customers.length;
     const inactiveCnt = state.customers.filter(isCustInactive).length;
@@ -532,10 +521,7 @@
       return true;
     }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
 
-    if (!list.length) {
-      box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">कोई ग्राहक नहीं मिला</div>`;
-      return;
-    }
+    if (!list.length) { box.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">कोई ग्राहक नहीं मिला</div>`; return; }
 
     box.innerHTML = list.map(c => {
       const inactive = isCustInactive(c);
@@ -572,10 +558,8 @@
     state.viewDate = `${nextYm}-${String(Math.min(oldDay, maxDay)).padStart(2, '0')}`;
     if (typeof saveLocalState === 'function') saveLocalState();
     if (typeof renderAll === 'function') renderAll();
-    const lbl = document.getElementById('detPeriodLabel');
-    if (lbl) lbl.textContent = fmtYmHi(nextYm);
-    const mp = document.getElementById('detMonthPicker');
-    if (mp) mp.value = nextYm;
+    const lbl = document.getElementById('detPeriodLabel'); if (lbl) lbl.textContent = fmtYmHi(nextYm);
+    const mp = document.getElementById('detMonthPicker'); if (mp) mp.value = nextYm;
     if (selectedCustomerId) renderCleanEntryList(selectedCustomerId);
   };
 
@@ -588,8 +572,7 @@
     lbl.parentNode.insertBefore(wrap, lbl);
     wrap.appendChild(lbl);
     const inp = document.createElement('input');
-    inp.type = 'month';
-    inp.id = 'detMonthPicker';
+    inp.type = 'month'; inp.id = 'detMonthPicker';
     inp.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;';
     inp.value = state.viewMonth || toLocalYMD().slice(0, 7);
     inp.onchange = function () {
@@ -608,45 +591,35 @@
   }
 
   function bindDetailMonthNav() {
-    const nav = document.querySelector('#view-customer .mk-month-nav');
-    if (!nav) return;
+    const nav = document.querySelector('#view-customer .mk-month-nav'); if (!nav) return;
     const btns = nav.querySelectorAll('button.mk-arrow');
     if (btns.length >= 2) {
-      btns[0].removeAttribute('onclick');
-      btns[1].removeAttribute('onclick');
+      btns[0].removeAttribute('onclick'); btns[1].removeAttribute('onclick');
       btns[0].onclick = function (e) { e.preventDefault(); e.stopPropagation(); window.stepCustomerMonth(-1); };
       btns[1].onclick = function (e) { e.preventDefault(); e.stopPropagation(); window.stepCustomerMonth(1); };
     }
     ensureMonthPickerOnDetail();
-    const mp = document.getElementById('detMonthPicker');
-    if (mp && state.viewMonth) mp.value = state.viewMonth;
-    const lbl = document.getElementById('detPeriodLabel');
-    if (lbl && state.viewMonth) lbl.textContent = fmtYmHi(state.viewMonth);
+    const mp = document.getElementById('detMonthPicker'); if (mp && state.viewMonth) mp.value = state.viewMonth;
+    const lbl = document.getElementById('detPeriodLabel'); if (lbl && state.viewMonth) lbl.textContent = fmtYmHi(state.viewMonth);
   }
 
   function renderCleanEntryList(cid) {
-    const box = document.getElementById('custTab-list');
-    if (!box || !cid) return;
+    const box = document.getElementById('custTab-list'); if (!box || !cid) return;
     const ym = String(state.viewMonth || toLocalYMD().slice(0, 7)).slice(0, 7);
     const list = state.entries
       .filter(e => String(e.customerId) === String(cid) && String(e.date || '').slice(0, 10).startsWith(ym))
       .sort((a, b) => {
-        const da = String(a.date || '').slice(0, 10);
-        const db = String(b.date || '').slice(0, 10);
+        const da = String(a.date || '').slice(0, 10), db = String(b.date || '').slice(0, 10);
         if (da !== db) return db.localeCompare(da);
         if (a.shift !== b.shift) return a.shift === 'Evening' ? -1 : 1;
         return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       });
 
-    const cntEl = document.getElementById('detEntryCount');
-    if (cntEl) cntEl.textContent = list.length;
+    const cntEl = document.getElementById('detEntryCount'); if (cntEl) cntEl.textContent = list.length;
 
-    const exactMap = {};
-    const shiftMap = {};
+    const exactMap = {}, shiftMap = {};
     list.forEach(en => {
-      const ds = String(en.date || '').slice(0, 10);
-      const cat = en.category || 'Milk';
-      const mt = en.milkType || 'Cow';
+      const ds = String(en.date || '').slice(0, 10), cat = en.category || 'Milk', mt = en.milkType || 'Cow';
       const ek = `${ds}|${en.shift}|${cat}|${mt}|${Number(en.qty || 0).toFixed(2)}`;
       const sk = `${ds}|${en.shift}|${cat}`;
       exactMap[ek] = (exactMap[ek] || 0) + 1;
@@ -654,44 +627,23 @@
     });
 
     const exactDupExtraCount = Object.values(exactMap).reduce((s, c) => s + (c > 1 ? c - 1 : 0), 0);
-    let bannerHtml = '';
-    if (exactDupExtraCount > 0) {
-      bannerHtml = `<div class="mk-dup-banner">
-        <span>⚠️ ${exactDupExtraCount} एक जैसी डबल एंट्री मिलीं</span>
-        <button type="button" class="mk-dup-btn" onclick="removeExactDuplicatesForCustomer('${escJs(cid)}')">डबल हटाएं (1 रखें)</button>
-      </div>`;
-    }
+    let bannerHtml = exactDupExtraCount > 0 ? `<div class="mk-dup-banner"><span>⚠️ ${exactDupExtraCount} एक जैसी डबल एंट्री मिलीं</span><button type="button" class="mk-dup-btn" onclick="removeExactDuplicatesForCustomer('${escJs(cid)}')">डबल हटाएं (1 रखें)</button></div>` : '';
 
-    if (!list.length) {
-      box.innerHTML = `<div style="text-align:center;padding:28px 16px;color:var(--muted)">${fmtYmHi(ym)} में कोई एंट्री नहीं है</div>`;
-      return;
-    }
+    if (!list.length) { box.innerHTML = `<div style="text-align:center;padding:28px 16px;color:var(--muted)">${fmtYmHi(ym)} में कोई एंट्री नहीं है</div>`; return; }
 
     const rowsHtml = list.map(en => {
-      const ds = String(en.date || '').slice(0, 10);
-      const cat = en.category || 'Milk';
-      const mt = en.milkType || 'Cow';
-      const qty = Number(en.qty || 0);
-      const rate = Number(en.rate || 0);
-      const total = Number(en.total || 0);
-      const ek = `${ds}|${en.shift}|${cat}|${mt}|${qty.toFixed(2)}`;
-      const sk = `${ds}|${en.shift}|${cat}`;
-      const isExactDup = exactMap[ek] > 1;
-      const isShiftDup = !isExactDup && shiftMap[sk] > 1;
-
-      const isMilk = cat === 'Milk';
-      const unit = isMilk ? 'L' : 'Kg';
-      let boxCls = '';
-      let ribTxt = mt === 'Buffalo' ? 'BUF' : (mt === 'Other' ? 'OTH' : 'COW');
+      const ds = String(en.date || '').slice(0, 10), cat = en.category || 'Milk', mt = en.milkType || 'Cow';
+      const qty = Number(en.qty || 0), rate = Number(en.rate || 0), total = Number(en.total || 0);
+      const ek = `${ds}|${en.shift}|${cat}|${mt}|${qty.toFixed(2)}`, sk = `${ds}|${en.shift}|${cat}`;
+      const isExactDup = exactMap[ek] > 1, isShiftDup = !isExactDup && shiftMap[sk] > 1;
+      const isMilk = cat === 'Milk', unit = isMilk ? 'L' : 'Kg';
+      let boxCls = '', ribTxt = mt === 'Buffalo' ? 'BUF' : (mt === 'Other' ? 'OTH' : 'COW');
       if (qty === 0) { boxCls = 'abs'; ribTxt = '0'; }
       else if (!isMilk) { boxCls = 'oth'; ribTxt = cat.slice(0, 4).toUpperCase(); }
       else if (mt === 'Buffalo') { boxCls = 'buf'; }
       else if (mt === 'Other') { boxCls = 'oth'; }
 
-      const timeClean = cleanTimeStr(en.time);
-      const eidJs = escJs(en.id);
-      const cidJs = escJs(cid);
-
+      const timeClean = cleanTimeStr(en.time), eidJs = escJs(en.id), cidJs = escJs(cid);
       return `<div class="mk-fe-row ${isExactDup ? 'exact-dup' : (isShiftDup ? 'shift-dup' : '')}" onclick="openEntryModal('${cidJs}', '${eidJs}')">
         <div class="mk-fe-box ${boxCls}">
           <span class="mk-fe-rib">${escapeHtml(ribTxt)}</span>
@@ -719,7 +671,6 @@
         </div>
       </div>`;
     }).join('');
-
     box.innerHTML = bannerHtml + rowsHtml;
   }
 
@@ -733,8 +684,7 @@
   window.quickDeleteEntry = function (entryId) {
     const item = state.entries.find(x => String(x.id) === String(entryId)); if (!item) return;
     const c = state.customers.find(x => String(x.id) === String(item.customerId));
-    const ds = String(item.date || '').slice(0, 10);
-    const sh = item.shift === 'Evening' ? 'शाम' : 'सुबह';
+    const ds = String(item.date || '').slice(0, 10), sh = item.shift === 'Evening' ? 'शाम' : 'सुबह';
     if (!confirm(`इस एंट्री को हटाकर Trash (30 दिन Undo) में भेजें?\n\n${c?.name || ''} • ${fmtEntryDateHi(ds)} (${sh})\n${item.qty} @ ₹${item.rate} = ₹${item.total}`)) return;
 
     const tr = makeTrashRec('Entry', item, `${c?.name || 'ग्राहक'} • ${ds} • ${item.qty} (₹${item.total})`);
@@ -753,8 +703,7 @@
     const list = state.entries
       .filter(e => String(e.customerId) === String(cid) && String(e.date || '').slice(0, 10).startsWith(ym))
       .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-    const seen = new Set();
-    const extras = [];
+    const seen = new Set(), extras = [];
     list.forEach(en => {
       const ds = String(en.date || '').slice(0, 10);
       const k = `${ds}|${en.shift}|${en.category || 'Milk'}|${en.milkType || 'Cow'}|${Number(en.qty || 0).toFixed(2)}`;
@@ -843,35 +792,24 @@
       try {
         const j = await (await fetch(state.apiUrl + '?action=sync&t=' + Date.now())).json();
         if (j.ok) {
-          ['customers', 'entries', 'payments', 'expenses', 'cattle', 'milking', 'requests', 'stockLog', 'cashClose', 'suppliers', 'supplierTx', 'eventOrders', 'trash', 'auditLog'].forEach(k => {
+          ['customers','entries','payments','expenses','cattle','milking','requests','stockLog','cashClose','suppliers','supplierTx','eventOrders','waQueue','trash','auditLog'].forEach(k => {
             if (Array.isArray(j[k])) state[k] = j[k];
           });
-          if (j.settings && Object.keys(j.settings).length) {
-            state.settings = { ...state.settings, ...j.settings };
-          }
-          saveLocalState();
-          applyBranding();
+          if (j.settings && Object.keys(j.settings).length) state.settings = { ...state.settings, ...j.settings };
+          saveLocalState(); applyBranding();
           const lb = document.getElementById('lockBizName'); if (lb) lb.textContent = state.settings.businessName;
           const lt = document.getElementById('lockTagline'); if (lt) lt.textContent = state.settings.tagline;
           const ll = document.getElementById('lockLogo'); if (ll) ll.src = state.settings.logoUrl || 'logo.png';
-          renderAll();
-          setSyncText('Synced');
+          renderAll(); setSyncText('Synced');
         }
       } catch (e) { setSyncText('Backup'); }
     };
 
     const origRenderAll = window.renderAll;
     window.renderAll = function () {
-      ensureArrays();
-      origRenderAll();
-      injectStatusFilterBar();
-      updateBadgesAndBanners();
-      enhanceHomeCustomerRows();
-      if (selectedCustomerId) {
-        bindDetailMonthNav();
-        renderDetailExtras(selectedCustomerId);
-        renderCleanEntryList(selectedCustomerId);
-      }
+      ensureArrays(); origRenderAll();
+      injectStatusFilterBar(); updateBadgesAndBanners(); enhanceHomeCustomerRows();
+      if (selectedCustomerId) { bindDetailMonthNav(); renderDetailExtras(selectedCustomerId); renderCleanEntryList(selectedCustomerId); }
       if (isViewActive('users')) renderUsersMgmtView();
       if (isViewActive('requests')) renderRequestsView();
       if (isViewActive('stock')) renderStockView();
@@ -880,28 +818,15 @@
     };
 
     const origRenderHome = window.renderHome;
-    window.renderHome = function () {
-      origRenderHome();
-      injectStatusFilterBar();
-      updateBadgesAndBanners();
-      enhanceHomeCustomerRows();
-    };
+    window.renderHome = function () { origRenderHome(); injectStatusFilterBar(); updateBadgesAndBanners(); enhanceHomeCustomerRows(); };
 
     const origRenderDetail = window.renderCustomerDetail;
-    window.renderCustomerDetail = function (cid) {
-      origRenderDetail(cid);
-      bindDetailMonthNav();
-      renderDetailExtras(cid);
-      renderCleanEntryList(cid);
-    };
+    window.renderCustomerDetail = function (cid) { origRenderDetail(cid); bindDetailMonthNav(); renderDetailExtras(cid); renderCleanEntryList(cid); };
 
     const origSwitchView = window.switchView;
     window.switchView = function (name) {
       origSwitchView(name);
-      if (name === 'customer' && selectedCustomerId) {
-        bindDetailMonthNav();
-        renderCleanEntryList(selectedCustomerId);
-      }
+      if (name === 'customer' && selectedCustomerId) { bindDetailMonthNav(); renderCleanEntryList(selectedCustomerId); }
       if (name === 'users') renderUsersMgmtView();
       if (name === 'requests') renderRequestsView();
       if (name === 'stock') renderStockView();
@@ -959,15 +884,10 @@
     };
 
     window.deleteEditingEntry = function () {
-      const id = document.getElementById('eId')?.value;
-      if (!id) return;
-      closeModal('modal-entry');
-      window.quickDeleteEntry(id);
+      const id = document.getElementById('eId')?.value; if (!id) return;
+      closeModal('modal-entry'); window.quickDeleteEntry(id);
     };
-
-    window.deleteCurrentCustomer = function () {
-      if (selectedCustomerId) window.deleteCustomerById(selectedCustomerId);
-    };
+    window.deleteCurrentCustomer = function () { if (selectedCustomerId) window.deleteCustomerById(selectedCustomerId); };
 
     window.deletePayment = function (pid) {
       const item = state.payments.find(x => String(x.id) === String(pid));
@@ -978,8 +898,7 @@
       state.trash.unshift(tr);
       state.payments = state.payments.filter(x => String(x.id) !== String(pid));
       pushToCloud({ action: 'batchSync', ops: [{ action: 'saveTrash', data: tr }, { action: 'saveAudit', data: aud }, { action: 'deletePayment', id: pid }] });
-      renderAll();
-      showToast('🗑️ पेमेंट Trash में भेजा गया');
+      renderAll(); showToast('🗑️ पेमेंट Trash में भेजा गया');
     };
 
     window.deleteExpense = function (id) {
@@ -990,8 +909,7 @@
       state.trash.unshift(tr);
       state.expenses = state.expenses.filter(x => String(x.id) !== String(id));
       pushToCloud({ action: 'batchSync', ops: [{ action: 'saveTrash', data: tr }, { action: 'saveAudit', data: aud }, { action: 'deleteExpense', id }] });
-      renderExpenses(); renderReports();
-      showToast('🗑️ खर्च Trash में भेजा गया');
+      renderExpenses(); renderReports(); showToast('🗑️ खर्च Trash में भेजा गया');
     };
 
     window.deleteCattleRec = function () {
@@ -1010,7 +928,7 @@
   }
 
   /* =========================================================================
-     5. UI INJECTION (HUB, DRAWER, VIEWS)
+     5. UI INJECTION
      ========================================================================= */
   function injectHubAndDrawer() {
     const hub = document.getElementById('mkQuickHub');
@@ -1187,14 +1105,12 @@
     const adv = Math.abs(b.netDue);
     let dailyCost = (Number(c.morningQty || 0) + Number(c.eveningQty || 0)) * getCustomerRate(c, c.milkType);
     if (dailyCost <= 0) {
-      const td = toLocalYMD();
-      const from = addDaysLocal(td, -14);
+      const td = toLocalYMD(), from = addDaysLocal(td, -14);
       const recent = state.entries.filter(e => String(e.customerId) === String(c.id) && String(e.date).slice(0, 10) >= from && String(e.date).slice(0, 10) <= td && Number(e.total) > 0);
       if (recent.length) {
         const sum = recent.reduce((s, e) => s + Number(e.total || 0), 0);
         const dates = recent.map(e => String(e.date).slice(0, 10)).sort();
-        const span = Math.max(1, Math.min(14, daysBetweenLocal(dates[0], td) + 1));
-        dailyCost = sum / span;
+        dailyCost = sum / Math.max(1, Math.min(14, daysBetweenLocal(dates[0], td) + 1));
       }
     }
     const daysLeft = dailyCost > 0 ? Math.floor(adv / dailyCost) : null;
@@ -1216,23 +1132,13 @@
 
     const reqWrap = document.getElementById('mkReqBannerWrap');
     if (reqWrap) {
-      reqWrap.innerHTML = pendCount > 0 ? `
-        <div class="mk-alert-banner req" onclick="switchView('requests')" style="cursor:pointer">
-          <span>🔔 <strong>${pendCount} नए ग्राहक अनुरोध</strong> स्वीकृति के लिए प्रतीक्षा में</span>
-          <span style="font-weight:800">देखें ›</span>
-        </div>` : '';
+      reqWrap.innerHTML = pendCount > 0 ? `<div class="mk-alert-banner req" onclick="switchView('requests')" style="cursor:pointer"><span>🔔 <strong>${pendCount} नए ग्राहक अनुरोध</strong> स्वीकृति के लिए प्रतीक्षा में</span><span style="font-weight:800">देखें ›</span></div>` : '';
     }
 
     const lowList = state.customers.map(c => ({ c, info: getAdvanceInfo(c) })).filter(x => x.info && x.info.isLow);
     const lowWrap = document.getElementById('mkLowBalWrap');
     if (lowWrap) {
-      lowWrap.innerHTML = lowList.length ? `
-        <div class="mk-alert-banner low" style="display:block">
-          <div>⚠️ <strong>लो-एडवांस अलर्ट (${lowList.length}):</strong> इन ग्राहकों का एडवांस खत्म होने वाला है</div>
-          <div class="mk-low-chips">
-            ${lowList.map(({ c, info }) => `<span class="mk-low-chip" onclick="sendRechargeWA('${escJs(c.id)}')">${escapeHtml(c.name)} (${info.daysLeft} दिन) 💬</span>`).join('')}
-          </div>
-        </div>` : '';
+      lowWrap.innerHTML = lowList.length ? `<div class="mk-alert-banner low" style="display:block"><div>⚠️ <strong>लो-एडवांस अलर्ट (${lowList.length}):</strong> इन ग्राहकों का एडवांस खत्म होने वाला है</div><div class="mk-low-chips">${lowList.map(({ c, info }) => `<span class="mk-low-chip" onclick="sendRechargeWA('${escJs(c.id)}')">${escapeHtml(c.name)} (${info.daysLeft} दिन) 💬</span>`).join('')}</div></div>` : '';
     }
   }
 
@@ -1244,10 +1150,7 @@
       const c = state.customers.find(x => String(x.id) === String(m[1])); if (!c) return;
       const inactive = isCustInactive(c);
       row.classList.toggle('is-inactive', inactive);
-
-      const nameEl = row.querySelector('.mk-cust-name');
-      const timeEl = row.querySelector('.mk-cust-time');
-      const rightEl = row.querySelector('.mk-cust-right');
+      const nameEl = row.querySelector('.mk-cust-name'), timeEl = row.querySelector('.mk-cust-time'), rightEl = row.querySelector('.mk-cust-right');
       const cidJs = escJs(c.id);
 
       if (nameEl) {
@@ -1255,9 +1158,7 @@
         if (inactive && !oldInact) nameEl.insertAdjacentHTML('beforeend', `<span class="mk-inact-pill">बंद</span>`);
         if (!inactive && oldInact) oldInact.remove();
         const cans = Number(c.containerBal || 0);
-        if (cans > 0 && !nameEl.querySelector('.mk-can-badge')) {
-          nameEl.insertAdjacentHTML('beforeend', `<span class="mk-can-badge">🥛${cans}</span>`);
-        }
+        if (cans > 0 && !nameEl.querySelector('.mk-can-badge')) nameEl.insertAdjacentHTML('beforeend', `<span class="mk-can-badge">🥛${cans}</span>`);
       }
       const info = getAdvanceInfo(c);
       if (timeEl && info && info.daysLeft !== null && !timeEl.querySelector('.mk-adv-pill')) {
@@ -1275,10 +1176,7 @@
     const box = document.getElementById('detAddonStrip');
     const c = state.customers.find(x => String(x.id) === String(cid));
     if (!box || !c) return;
-    const inactive = isCustInactive(c);
-    const cans = Number(c.containerBal || 0);
-    const info = getAdvanceInfo(c);
-    const cidJs = escJs(c.id);
+    const inactive = isCustInactive(c), cans = Number(c.containerBal || 0), info = getAdvanceInfo(c), cidJs = escJs(c.id);
     const pauseBtn = document.getElementById('custStatusToggleBtn');
     if (pauseBtn) pauseBtn.textContent = inactive ? '▶ चालू' : '⏸ बंद';
 
@@ -1296,25 +1194,19 @@
         </div>
       </div>`;
     if (info && info.daysLeft !== null) {
-      html += `
-        <div class="mk-adv-bar ${info.isLow ? '' : 'healthy'}">
-          <span>${info.isLow ? '⚠️' : '💰'} एडवांस ${fmtRs(info.adv)} • लगभग <strong>${info.daysLeft} दिन</strong> चलेगा</span>
-          <button class="btn btn-green btn-sm" style="padding:4px 9px;font-size:11px" onclick="sendRechargeWA('${cidJs}')">💬 रिचार्ज</button>
-        </div>`;
+      html += `<div class="mk-adv-bar ${info.isLow ? '' : 'healthy'}"><span>${info.isLow ? '⚠️' : '💰'} एडवांस ${fmtRs(info.adv)} • लगभग <strong>${info.daysLeft} दिन</strong> चलेगा</span><button class="btn btn-green btn-sm" style="padding:4px 9px;font-size:11px" onclick="sendRechargeWA('${cidJs}')">💬 रिचार्ज</button></div>`;
     }
     box.innerHTML = html;
   }
 
   window.adjustContainer = function (cid, delta) {
     const c = state.customers.find(x => String(x.id) === String(cid)); if (!c) return;
-    const oldVal = Number(c.containerBal || 0);
-    const newVal = Math.max(0, oldVal + delta);
+    const oldVal = Number(c.containerBal || 0), newVal = Math.max(0, oldVal + delta);
     if (oldVal === newVal) return;
     c.containerBal = newVal;
     const aud = makeAuditRec('Container', 'Customer', cid, `${c.name} बर्तन अपडेट`, `${oldVal} बाकी`, `${newVal} बाकी`);
     pushToCloud({ action: 'batchSync', ops: [{ action: 'saveCustomer', data: c }, { action: 'saveAudit', data: aud }] });
-    renderAll();
-    showToast(`🥛 ${c.name}: बर्तन बाकी ${newVal}`);
+    renderAll(); showToast(`🥛 ${c.name}: बर्तन बाकी ${newVal}`);
   };
 
   window.showLowAdvInDues = function (btn) {
@@ -1368,12 +1260,7 @@
         </div>
         <div style="font-size:13px;font-weight:700;color:#1e293b">${desc}</div>
         ${r.note ? `<div class="muted-xs" style="margin-top:2px">नोट: ${escapeHtml(r.note)}</div>` : ''}
-        ${r.status === 'pending' ? `
-          <div class="row-gap mt10" style="align-items:center">
-            ${r.type === 'order' ? `<input type="number" class="mk-inline-rate" id="reqrate_${r.id}" value="${defRate}" />` : ''}
-            <button class="btn btn-green btn-sm" style="flex:1" onclick="handleRequestAction('${escJs(r.id)}', 'accept')">✅ Accept (चढ़ा दें)</button>
-            <button class="btn btn-soft-red btn-sm" onclick="handleRequestAction('${escJs(r.id)}', 'reject')">❌</button>
-          </div>` : ''}
+        ${r.status === 'pending' ? `<div class="row-gap mt10" style="align-items:center">${r.type === 'order' ? `<input type="number" class="mk-inline-rate" id="reqrate_${r.id}" value="${defRate}" />` : ''}<button class="btn btn-green btn-sm" style="flex:1" onclick="handleRequestAction('${escJs(r.id)}', 'accept')">✅ Accept (चढ़ा दें)</button><button class="btn btn-soft-red btn-sm" onclick="handleRequestAction('${escJs(r.id)}', 'reject')">❌</button></div>` : ''}
       </div>`;
     }).join('') : `<div style="text-align:center;padding:26px;color:var(--muted)">${reqTab === 'pending' ? 'कोई नया ग्राहक अनुरोध नहीं 🎉' : 'कोई पुराना रिकॉर्ड नहीं'}</div>`;
   }
@@ -1385,8 +1272,7 @@
       req.status = 'rejected';
       ops.push({ action: 'saveRequest', data: req });
       ops.push({ action: 'saveAudit', data: makeAuditRec('RequestReject', 'Request', req.id, `${req.customerName} अनुरोध अस्वीकृत`, 'pending', 'rejected') });
-      pushToCloud({ action: 'batchSync', ops });
-      renderAll();
+      pushToCloud({ action: 'batchSync', ops }); renderAll();
       return showToast('अनुरोध अस्वीकृत कर दिया गया');
     }
     const c = state.customers.find(x => String(x.id) === String(req.customerId));
@@ -1395,10 +1281,8 @@
       const shifts = req.shift === 'Both' ? ['Morning', 'Evening'] : [req.shift || 'Morning'];
       shifts.forEach(sh => {
         const exist = state.entries.find(e => String(e.customerId) === String(req.customerId) && String(e.date).slice(0, 10) === String(req.date).slice(0, 10) && e.shift === sh && e.category === 'Milk');
-        if (exist) {
-          exist.qty = 0; exist.total = 0; exist.remarks = 'ग्राहक अनुरोध: नागा';
-          createdEntries.push(exist);
-        } else {
+        if (exist) { exist.qty = 0; exist.total = 0; exist.remarks = 'ग्राहक अनुरोध: नागा'; createdEntries.push(exist); }
+        else {
           const en = { id: uid('en'), customerId: req.customerId, date: req.date, time: nowTimeStr(), shift: sh, mode: 'Credit', category: 'Milk', milkType: c?.milkType || 'Cow', qty: 0, rate: getCustomerRate(c, c?.milkType), total: 0, remarks: 'ग्राहक अनुरोध: नागा', isAuto: false, createdAt: new Date().toISOString() };
           state.entries.push(en); createdEntries.push(en);
         }
@@ -1408,8 +1292,7 @@
       const en = { id: uid('en'), customerId: req.customerId, date: req.date, time: nowTimeStr(), shift: req.shift || 'Morning', mode: 'Credit', category: 'Milk', milkType: c?.milkType || 'Cow', qty, rate, total: Number((qty * rate).toFixed(2)), remarks: `एक्स्ट्रा अनुरोध${req.note ? ' - ' + req.note : ''}`, isAuto: false, createdAt: new Date().toISOString() };
       state.entries.push(en); createdEntries.push(en);
     } else if (req.type === 'order') {
-      const qty = Number(req.qty || 0);
-      const rate = Number(document.getElementById('reqrate_' + req.id)?.value || ITEM_RATES[req.item] || 100);
+      const qty = Number(req.qty || 0), rate = Number(document.getElementById('reqrate_' + req.id)?.value || ITEM_RATES[req.item] || 100);
       const en = { id: uid('en'), customerId: req.customerId, date: req.date, time: nowTimeStr(), shift: 'Evening', mode: 'Credit', category: req.item, milkType: 'Other', qty, rate, total: Number((qty * rate).toFixed(2)), remarks: `ऑर्डर अनुरोध${req.note ? ' - ' + req.note : ''}`, isAuto: false, createdAt: new Date().toISOString() };
       state.entries.push(en); createdEntries.push(en);
     }
@@ -1417,8 +1300,7 @@
     if (createdEntries.length) ops.push({ action: 'bulkEntries', data: createdEntries });
     ops.push({ action: 'saveRequest', data: req });
     ops.push({ action: 'saveAudit', data: makeAuditRec('RequestAccept', 'Request', req.id, `${req.customerName} (${req.type}) स्वीकृत`, 'pending', 'accepted') });
-    pushToCloud({ action: 'batchSync', ops });
-    renderAll();
+    pushToCloud({ action: 'batchSync', ops }); renderAll();
     showToast('✅ अनुरोध स्वीकृत होकर खाते में चढ़ गया!');
   };
 
@@ -1470,8 +1352,7 @@
     document.getElementById('prShiftWrap').style.display = mode === 'order' ? 'none' : 'block';
     document.getElementById('prItemWrap').style.display = mode === 'order' ? 'block' : 'none';
     document.getElementById('prQtyWrap').style.display = mode === 'absent' ? 'none' : 'block';
-    const lbl = document.getElementById('prQtyLbl');
-    if (lbl) lbl.textContent = mode === 'order' ? 'मात्रा (Kg)' : 'एक्स्ट्रा दूध (L)';
+    const lbl = document.getElementById('prQtyLbl'); if (lbl) lbl.textContent = mode === 'order' ? 'मात्रा (Kg)' : 'एक्स्ट्रा दूध (L)';
   };
 
   window.submitPortalRequest = async function () {
@@ -1490,7 +1371,7 @@
   };
 
   /* =========================================================================
-     8. STOCK, CASH DRAWER, CONTAINERS, TRASH & AUDIT
+     8. STOCK, CASH DRAWER, CONTAINERS, TRASH (EMPTY ALL FIXED) & AUDIT
      ========================================================================= */
   window.setStkMode = function (mode, btn) {
     stkMode = mode;
@@ -1501,8 +1382,7 @@
 
   function renderStockView() {
     ensureArrays();
-    const sd = document.getElementById('stkDate');
-    if (sd && !sd.value) sd.value = state.viewDate;
+    const sd = document.getElementById('stkDate'); if (sd && !sd.value) sd.value = state.viewDate;
     const ds = sd?.value || state.viewDate, ym = ds.slice(0, 7);
     let buyL = 0, sellL = 0, ownL = 0, convL = 0, homeL = 0, wasteL = 0;
     state.entries.forEach(e => {
@@ -1593,8 +1473,7 @@
 
   window.renderCashDrawer = function () {
     ensureArrays();
-    const el = document.getElementById('ccDate');
-    if (el && !el.value) el.value = state.viewDate;
+    const el = document.getElementById('ccDate'); if (el && !el.value) el.value = state.viewDate;
     const ds = el?.value || state.viewDate;
     document.getElementById('ccDateLabel').textContent = fmtEntryDateHi(ds);
     const saved = state.cashClose.find(x => String(x.date).slice(0, 10) === ds);
@@ -1630,8 +1509,7 @@
     const ds = document.getElementById('ccDate').value || state.viewDate;
     const openingCash = Number(document.getElementById('ccOpening').value || 0);
     const countedCash = Number(document.getElementById('ccCounted').value || 0);
-    const d = computeDayCash(ds);
-    const expectedCash = openingCash + d.cashIn - d.cashOut;
+    const d = computeDayCash(ds), expectedCash = openingCash + d.cashIn - d.cashOut;
     const diff = Number((countedCash - expectedCash).toFixed(2));
     const existing = state.cashClose.find(x => String(x.date).slice(0, 10) === ds);
     const rec = { id: existing ? existing.id : uid('cc'), date: ds, openingCash, countedCash, expectedCash, diff, notes: document.getElementById('ccNote').value.trim(), createdAt: new Date().toISOString() };
@@ -1675,10 +1553,22 @@
     ensureArrays();
     const td = toLocalYMD();
     document.getElementById('trCount').textContent = state.trash.length;
-    document.getElementById('trTab-trash').innerHTML = state.trash.length ? state.trash.map(t => {
-      const left = t.expiresAt ? Math.max(0, daysBetweenLocal(td, String(t.expiresAt).slice(0, 10))) : 30;
-      return `<div class="mk-trash-row"><div class="between-row"><div><span class="mk-actor-chip">${escapeHtml(t.entityType)}</span><strong>${escapeHtml(t.label)}</strong></div><span class="muted-xs">${left} दिन शेष</span></div><div class="muted-xs" style="margin:3px 0 7px">हटाया गया: ${fmtShortTime(t.deletedAt)} (${escapeHtml(t.deletedBy || 'Owner')})</div><div class="row-gap"><button class="btn btn-green btn-sm" style="flex:1" onclick="restoreTrashItem('${escJs(t.id)}')">↩️ वापस लाएं (Restore)</button><button class="btn btn-soft-red btn-sm" onclick="permDeleteTrash('${escJs(t.id)}')">हमेशा हटाएं</button></div></div>`;
-    }).join('') : `<div style="text-align:center;padding:24px;color:var(--muted)">रीसायकल बिन खाली है ✨</div>`;
+    const trBox = document.getElementById('trTab-trash');
+    if (trBox) {
+      if (!state.trash.length) {
+        trBox.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted)">रीसायकल बिन खाली है ✨</div>`;
+      } else {
+        const topBar = `<div class="mk-trash-top">
+          <span class="muted-xs">30 दिन तक सुरक्षित</span>
+          <button type="button" id="mkEmptyTrashBtn" class="mk-dup-btn" ${emptyingTrash ? 'disabled' : ''} onclick="emptyAllTrashNow(false)">${emptyingTrash ? 'साफ़ हो रहा है...' : `🗑️ पूरा खाली करें (${state.trash.length})`}</button>
+        </div>`;
+        const rows = state.trash.map(t => {
+          const left = t.expiresAt ? Math.max(0, daysBetweenLocal(td, String(t.expiresAt).slice(0, 10))) : 30;
+          return `<div class="mk-trash-row"><div class="between-row"><div><span class="mk-actor-chip">${escapeHtml(t.entityType)}</span><strong>${escapeHtml(t.label)}</strong></div><span class="muted-xs">${left} दिन शेष</span></div><div class="muted-xs" style="margin:3px 0 7px">हटाया गया: ${fmtShortTime(t.deletedAt)} (${escapeHtml(t.deletedBy || 'Owner')})</div><div class="row-gap"><button class="btn btn-green btn-sm" style="flex:1" onclick="restoreTrashItem('${escJs(t.id)}')">↩️ वापस लाएं (Restore)</button><button class="btn btn-soft-red btn-sm" onclick="permDeleteTrash('${escJs(t.id)}')">हमेशा हटाएं</button></div></div>`;
+        }).join('');
+        trBox.innerHTML = topBar + rows;
+      }
+    }
     renderAuditList();
   }
 
@@ -1706,12 +1596,91 @@
   window.permDeleteTrash = function (trashId) {
     if (!confirm('हमेशा के लिए हटाएं? इसे फिर वापस नहीं लाया जा सकेगा।')) return;
     state.trash = state.trash.filter(x => String(x.id) !== String(trashId));
-    pushToCloud({ action: 'deleteTrash', id: trashId }); renderTrashView();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    pushToCloud({ action: 'deleteTrash', id: trashId });
+    renderTrashView();
+    showToast('🗑️ रिकॉर्ड हमेशा के लिए हट गया');
+  };
+
+  window.emptyAllTrashNow = async function (fromPurgeBtn) {
+    ensureArrays();
+    if (emptyingTrash) return;
+    const count = state.trash.length;
+    if (!count) return showToast('रीसायकल बिन पहले से खाली है');
+    const msg = fromPurgeBtn
+      ? `कोई भी रिकॉर्ड 30 दिन से पुराना नहीं है (सभी ${count} रिकॉर्ड अभी समय सीमा में हैं)।\n\nक्या सभी ${count} रिकॉर्ड अभी हमेशा के लिए डिलीट करना चाहते हैं?\n(इन्हें वापस नहीं लाया जा सकेगा)`
+      : `रीसायकल बिन के सभी ${count} रिकॉर्ड हमेशा के लिए डिलीट करें?\n\n(इन्हें वापस नहीं लाया जा सकेगा)`;
+    if (!confirm(msg)) return;
+
+    const ids = state.trash.map(t => String(t.id));
+    if (!navigator.onLine || !state.apiUrl) {
+      const aud = makeAuditRec('EmptyTrash', 'Trash', 'all', `पूरा Trash खाली (${count} रिकॉर्ड)`, `${count} रिकॉर्ड`, '0 रिकॉर्ड');
+      const ops = ids.map(id => ({ action: 'deleteTrash', id }));
+      ops.push({ action: 'saveAudit', data: aud });
+      state.trash = [];
+      if (typeof saveLocalState === 'function') saveLocalState();
+      renderTrashView();
+      pushToCloud({ action: 'batchSync', ops });
+      return showToast(`🧹 ${count} रिकॉर्ड हटाए गए (ऑनलाइन होते ही सिंक होंगे)`);
+    }
+
+    emptyingTrash = true;
+    renderTrashView();
+    showToast(`🧹 ${count} रिकॉर्ड साफ़ हो रहे हैं...`);
+
+    const chunkSize = 15;
+    const failedIds = [];
+    try {
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const part = ids.slice(i, i + chunkSize);
+        const ops = part.map(id => ({ action: 'deleteTrash', id }));
+        try {
+          const resp = await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'batchSync', ops })
+          });
+          const json = await resp.json();
+          if (!json.ok) failedIds.push(...part);
+        } catch (e) {
+          failedIds.push(...part);
+        }
+      }
+      const deletedCount = ids.length - failedIds.length;
+      if (deletedCount > 0) {
+        const aud = makeAuditRec('EmptyTrash', 'Trash', 'all', `Trash खाली (${deletedCount} रिकॉर्ड)`, `${count} रिकॉर्ड`, `${failedIds.length} रिकॉर्ड`);
+        pushToCloud({ action: 'saveAudit', data: aud });
+      }
+      if (failedIds.length) {
+        const failSet = new Set(failedIds);
+        state.trash = state.trash.filter(t => failSet.has(String(t.id)));
+        if (typeof saveLocalState === 'function') saveLocalState();
+        showToast(`⚠️ ${deletedCount} हटे, ${failedIds.length} बाकी (दोबारा दबाएं)`);
+      } else {
+        state.trash = [];
+        if (typeof saveLocalState === 'function') saveLocalState();
+        showToast(`✅ सभी ${count} रिकॉर्ड हमेशा के लिए साफ़ हो गए!`);
+      }
+    } finally {
+      emptyingTrash = false;
+      renderTrashView();
+    }
   };
 
   window.purgeExpiredTrashNow = function () {
+    ensureArrays();
+    if (!state.trash.length) return showToast('रीसायकल बिन पहले से खाली है');
     const td = toLocalYMD();
-    state.trash = state.trash.filter(t => !t.expiresAt || String(t.expiresAt).slice(0, 10) >= td);
-    pushToCloud({ action: 'purgeOldTrash' }); renderTrashView(); showToast('🧹 30 दिन से पुराने रिकॉर्ड साफ़ हो गए');
+    const expired = state.trash.filter(t => t.expiresAt && String(t.expiresAt).slice(0, 10) < td);
+    if (expired.length > 0) {
+      const expIds = new Set(expired.map(t => String(t.id)));
+      state.trash = state.trash.filter(t => !expIds.has(String(t.id)));
+      if (typeof saveLocalState === 'function') saveLocalState();
+      pushToCloud({ action: 'purgeOldTrash' });
+      renderTrashView();
+      showToast(`🧹 ${expired.length} पुराने रिकॉर्ड (30 दिन+) साफ़ हो गए`);
+    } else {
+      window.emptyAllTrashNow(true);
+    }
   };
 })();
