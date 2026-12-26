@@ -20,5 +20,31 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "फुटकर बिक्री",
+      "short_name": "फुटकर",
+      "url": "./?shortcut=walkin",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "QR स्कैन करें",
+      "short_name": "स्कैन",
+      "url": "./?shortcut=scan",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "वितरण चेकलिस्ट",
+      "short_name": "वितरण",
+      "url": "./?shortcut=checklist",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "ऑटो WhatsApp",
+      "short_name": "WhatsApp",
+      "url": "./?shortcut=wa",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
